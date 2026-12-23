@@ -96,6 +96,8 @@ pub struct Gpu {
     pool: Pool,
     sig: RefCell<HashMap<u32, (Buf, u32)>>,
     clock: RefCell<f64>,
+    /// seconds spent on getting the kernels ready
+    built: RefCell<f64>,
 }
 const SLOTS: usize = 512;
 pub fn f(v: f32) -> u32 {
@@ -194,6 +196,7 @@ impl Gpu {
             pool: Default::default(),
             sig: Default::default(),
             clock: Default::default(),
+            built: Default::default(),
         })
     }
     /// scratch or result space; contents are whatever was there before
@@ -296,7 +299,8 @@ impl Gpu {
             let p = self.peak();
             let l = self.pool.borrow();
             eprintln!(
-                "   {name:10} {d:6.2} s, peak {:5} MB, in use after {:5} MB | process {}",
+                "   {name:10} {d:6.2} s ({:.2} s for building kernels), peak {:5} MB, in use after {:5} MB | process {}",
+                self.built.replace(0.),
                 p >> 20,
                 (l.live - l.held) >> 20,
                 process()
@@ -312,6 +316,8 @@ impl Gpu {
         if let Some(p) = self.pipes.borrow().get(k.0) {
             return p.clone();
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let began = std::time::Instant::now();
         let mut s = String::from("struct P { w: u32, h: u32, d: u32, _z: u32");
         for n in k.2.split_whitespace() {
             s += &match n.split_once(':') {
@@ -380,6 +386,10 @@ impl Gpu {
         }
         #[cfg(target_arch = "wasm32")]
         drop(sc);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            *self.built.borrow_mut() += began.elapsed().as_secs_f64();
+        }
         self.pipes.borrow_mut().insert(k.0, p.clone());
         p
     }
