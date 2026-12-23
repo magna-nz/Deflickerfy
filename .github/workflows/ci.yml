@@ -1,0 +1,85 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The job names are the required status checks on main. Renaming one means changing the ruleset too,
+# or every pull request waits for a check that never reports.
+jobs:
+  style:
+    name: format and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # a fixed version, so that a new release with new rules does not fail pull requests that have nothing to do with it
+      - run: rustup toolchain install 1.97 --profile minimal --component rustfmt,clippy && rustup default 1.97
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest, rust: true, python: true, threads: 2 }
+          - { name: Linux, os: ubuntu-latest, rust: true, python: true, threads: 2 }
+          # The software graphics of Windows are slow, so the same tests are shared out. They also crash when two tests
+          # of one program use them at the same moment (inside d3d10warp.dll), so there it is one test at a time.
+          - { name: "Windows, command", os: windows-latest, rust: true, only: "-p deflickerfy --lib --bins --test files", threads: 2 } # every test here starts its own program
+          - { name: "Windows, samples", os: windows-latest, rust: true, only: "-p deflickerfy --test samples", threads: 1 }
+          - { name: "Windows, engine", os: windows-latest, rust: true, only: "-p deflickerfy-engine", threads: 1 }
+          - { name: "Windows, Python", os: windows-latest, python: true }
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEFLICKERFY_SAMPLES: required # a missing sample is a failure here, not a skip
+      # Linux and Windows have no graphics chip here. Software does its work, with the smaller working copies that
+      # chips with little memory get: Linux's allows no more, and on Windows the full size takes hours.
+      DEFLICKERFY_MOST_MB: ${{ matrix.name != 'macOS' && '128' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ffmpeg, and software graphics where there is no graphics chip
+        run: |
+          case "$RUNNER_OS" in
+            macOS) brew install ffmpeg ;;
+            Linux) sudo apt-get update && sudo apt-get install -y ffmpeg mesa-vulkan-drivers ;;
+            Windows) choco install ffmpeg -y --no-progress ;;
+          esac
+          ffmpeg -version | head -1
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: samples/data
+          key: samples-${{ hashFiles('samples/SHA256SUMS') }}
+          enableCrossOsArchive: true
+      - run: samples/fetch.sh
+      - name: Engine, command and samples
+        if: matrix.rust
+        run: cargo test --release --no-fail-fast ${{ matrix.only }} -- --nocapture --test-threads=${{ matrix.threads }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python package
+        if: matrix.python
+        run: |
+          python -m pip install -q "maturin>=1.9,<2"
+          python -m maturin build --release --out dist
+          python -m pip install -q dist/*.whl pytest numpy
+          cd python/tests && python -m pytest -v

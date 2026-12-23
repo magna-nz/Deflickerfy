@@ -1,0 +1,16 @@
+[package]
+name = "deflickerfy"
+description = "Removes LED flicker and rolling bands from video"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "../README.md"
+keywords = ["video", "flicker", "deflicker", "led", "rolling-shutter"]
+categories = ["multimedia::video", "command-line-utilities"]
+
+[dependencies]
+deflickerfy-engine = { path = "../engine", version = "0.1.0" }
+pollster = "0.4"

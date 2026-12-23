@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deflickerfy Documentation</title>
+<meta name="description" content="Removes LED flicker and rolling bands from video. Free, on your own computer.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+<img src="mark.svg" alt="">
+<span class="title">Deflickerfy</span>
+<span class="sub">Removes LED flicker from video</span>
+<span class="spacer"></span>
+<a class="toplink" href="https://github.com/magna-nz/Deflickerfy/releases/latest">Download</a>
+<a class="toplink" href="https://github.com/magna-nz/Deflickerfy">GitHub</a>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="Sections">
+<div class="nav-group"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#install">Install</a></li><li><a href="#use">Use it</a></li><li><a href="#options">Options</a></li><li><a href="#python">Python</a></li><li><a href="#video-kinds">Kinds of video</a></li><li><a href="#limits">What it cannot do</a></li><li><a href="#results">How good, how fast</a></li><li><a href="#samples">Sample videos</a></li><li><a href="#faq">Questions</a></li></ul></div>
+<div class="nav-group"><ul><li><a href="how-it-works.html">How it works &rarr;</a></li></ul></div>
+</nav>
+<div class="main" id="main">
+<section class="section" id="introduction">
+<div class="row">
+<div class="prose">
+<div class="eyebrow">Overview</div>
+<h2>Introduction <a class="anchor" href="#introduction" aria-label="Link to this section">#</a></h2>
+<p class="lede">Removes LED flicker and rolling bands from video. Free, and everything stays on your computer.</p>
+<p>Film under LED lights, stage lights, a dimmed lamp or a grow light, and dark bands often roll through the picture, or the whole picture pulses. Deflickerfy works out how the light behaved and takes the bands off again.</p><figure class="shot"><img src="hallway.gif" alt="A hallway with black bands rolling over it, and the same hallway without them"><figcaption>Real flicker from a real LED lamp. The bands are nearly black.</figcaption></figure><ul><li>Bands across the picture, bands up and down (a phone held upright), and pulsing of the whole picture.</li><li>Moving cameras. Frames are matched to each other by how things move, so the picture is not smeared.</li><li>Videos of any length, with cuts in them. Every scene is treated by itself.</li><li>Steady video is recognised and left alone.</li></ul>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">try it</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">deflickerfy clip.mp4</code></pre></div><p class="rail-note">Writes <code>clip-deflickered.mp4</code> next to the original. Nothing to set up, no settings to find.</p></div>
+</div>
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<h3>More examples</h3><figure class="shot"><img src="grow-light.gif" alt="Plants under a pink grow light with dark upright bands, and the same scene without the bands"><figcaption>A phone filming under an LED grow light: hard, slow bands and a moving camera. Look closely and you will find traces; this is about as difficult as it gets.</figcaption></figure><figure class="shot"><img src="pan.gif" alt="A cafe with soft bands, and the same cafe without them"><figcaption>A camera drifting over a cafe. The flicker in this one is simulated, so that the result can be measured against the truth.</figcaption></figure>
+</div>
+</div>
+</section>
+<section class="section" id="install">
+<div class="row">
+<div class="prose">
+<div class="eyebrow">Get started</div>
+<h2>Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
+<p class="lede">A single program for macOS, Windows and Linux, or a Python package.</p>
+<h3>1. Get ffmpeg</h3><p>Deflickerfy uses ffmpeg to read and write video files. If <code>ffmpeg -version</code> says something, you have it. The Python package brings its own.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">ffmpeg</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">brew install ffmpeg          # macOS
+winget install ffmpeg        # Windows
+sudo apt install ffmpeg      # Debian, Ubuntu</code></pre></div></div>
+</div>
+<div class="row">
+<div class="prose">
+<h3>2. Get Deflickerfy</h3><p>Download the file for your computer from the <a href="https://github.com/magna-nz/Deflickerfy/releases/latest">latest release</a>, unpack it, and put <code>deflickerfy</code> anywhere on your PATH.</p><p>The program is not signed with an Apple certificate, so macOS refuses to open it after a download in the browser. The <code>xattr</code> line tells macOS that you trust it. Downloads made with <code>curl</code> do not need it.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">macOS, Apple silicon</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">curl -L https://github.com/magna-nz/Deflickerfy/releases/latest/download/deflickerfy-macos-arm64.tar.gz | tar xz
+./deflickerfy --version
+
+# only after downloading in a browser
+xattr -d com.apple.quarantine deflickerfy</code></pre></div></div>
+</div>
+<div class="row">
+<div class="prose">
+<h3>Or as a Python package</h3><p>Every release has wheels for Python 3.9 and newer. Install one from its address; pip fetches the rest. See the <a href="https://github.com/magna-nz/Deflickerfy/releases/latest">release page</a> for the other systems.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">pip</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">pip install https://github.com/magna-nz/Deflickerfy/releases/download/v0.1.0/deflickerfy-0.1.0-cp39-abi3-macosx_11_0_arm64.whl</code></pre></div></div>
+</div>
+<div class="row">
+<div class="prose">
+<h3>Or build it</h3><p>Needs a recent <a href="https://rustup.rs">Rust</a>.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">cargo</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">cargo install --git https://github.com/magna-nz/Deflickerfy deflickerfy</code></pre></div></div>
+</div>
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<h3>What it needs</h3><div class="table-wrap"><table><thead><tr><th></th><th>Needed</th></tr></thead><tbody><tr><td>macOS</td><td>11 or newer, Apple silicon or Intel</td></tr><tr><td>Windows</td><td>10 or newer, with a graphics driver that has DirectX 12 or Vulkan</td></tr><tr><td>Linux</td><td>a graphics driver that has Vulkan</td></tr><tr><td>Memory</td><td>about 2 GB free for 720p, 3.5 GB for 4K</td></tr></tbody></table></div><p>It was developed on a Mac with an M4 Pro. On Windows and Linux the tests run with software graphics only, so reports from real graphics cards are welcome.</p>
+</div>
+</div>
+</section>
+<section class="section" id="use">
+<div class="row">
+<div class="prose">
+<div class="eyebrow">Get started</div>
+<h2>Use it <a class="anchor" href="#use" aria-label="Link to this section">#</a></h2>
+<p class="lede">Give it a video. The sound, the frame rate and the size stay as they are.</p>
+<h3>One video, or many</h3><p>Each result goes next to its original, with <code>-deflickered</code> added to the name. The original is never changed, and an existing file is not replaced unless you say <code>--overwrite</code>.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">shell</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">deflickerfy clip.mp4
+deflickerfy *.mov
+deflickerfy clip.mp4 -o fixed.mp4</code></pre></div></div>
+</div>
+<div class="row">
+<div class="prose">
+<h3>See the difference first</h3><p><code>--compare</code> puts the original on the left and the result on the right. With <code>--start</code> and <code>--duration</code> you can try a few seconds of a long video before doing all of it.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">shell</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">deflickerfy long.mp4 --compare --start 1:30 --duration 5</code></pre></div></div>
+</div>
+<div class="row">
+<div class="prose">
+<h3>For editing</h3><p><code>--codec prores</code> writes a large file that editing programs handle well. <code>hevc</code> makes smaller files than the default <code>h264</code>.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">shell</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">deflickerfy clip.mov --codec prores</code></pre></div></div>
+</div>
+</section>
+<section class="section" id="options">
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<div class="eyebrow">Reference</div>
+<h2>Options <a class="anchor" href="#options" aria-label="Link to this section">#</a></h2>
+<p class="lede">Everything the command understands.</p>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>-o</code>, <code>--output &lt;file&gt;</code></td><td>Where the result goes. Ends in .mp4, .mov, .m4v or .mkv. One video at a time.</td></tr><tr><td><code>--compare</code></td><td>Original on the left, result on the right.</td></tr><tr><td><code>--start &lt;time&gt;</code></td><td>Begin here. Seconds (<code>12.5</code>) or minutes and seconds (<code>1:30</code>).</td></tr><tr><td><code>--duration &lt;time&gt;</code></td><td>Do only this much.</td></tr><tr><td><code>--codec &lt;name&gt;</code></td><td><code>h264</code> (default), <code>hevc</code> or <code>prores</code>.</td></tr><tr><td><code>--quality &lt;0-51&gt;</code></td><td>For h264 and hevc. Lower is better and larger. The default, 16, is hard to tell from the original.</td></tr><tr><td><code>--overwrite</code></td><td>Replace the result when it exists.</td></tr><tr><td><code>--ffmpeg &lt;file&gt;</code></td><td>Which ffmpeg to use. The environment variable <code>DEFLICKERFY_FFMPEG</code> does the same.</td></tr><tr><td><code>--json</code></td><td>Progress and results as lines of JSON, for other programs.</td></tr><tr><td><code>-q</code>, <code>--quiet</code></td><td>Say nothing unless something goes wrong.</td></tr></tbody></table></div><p>The exit code is 0 when all went well, 1 when a video failed, and 2 when the command made no sense.</p>
+</div>
+</div>
+<div class="row">
+<div class="prose">
+<h3>For other programs</h3><p>With <code>--json</code> every line is one event: <code>progress</code>, <code>done</code> or <code>error</code>. <code>frames</code> is <code>null</code> in a progress event when the length is not known. <code>changed</code> counts the frames that were corrected; <code>cuts</code> lists the first frame of every new scene.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">output</span><span class="cb-lang">json</span></div><pre><code class="language-json">{"event":"progress","frame":45,"frames":90}
+{"event":"done","input":"clip.mp4","output":"clip-deflickered.mp4","frames":90,"changed":90,"cuts":[]}
+{"event":"error","input":"x.mp4","message":"there is no file called x.mp4"}</code></pre></div></div>
+</div>
+</section>
+<section class="section" id="python">
+<div class="row">
+<div class="prose">
+<div class="eyebrow">Reference</div>
+<h2>Python <a class="anchor" href="#python" aria-label="Link to this section">#</a></h2>
+<p class="lede">The same thing from Python: files, or frames in memory.</p>
+<h3>clean</h3><p>Corrects a file. Takes the options of the command as keywords: <code>compare</code>, <code>start</code>, <code>duration</code> (in seconds), <code>codec</code>, <code>quality</code>, <code>overwrite</code>, <code>ffmpeg</code>. <code>progress</code> is called with the number of frames done and the number there are, or <code>None</code>. Raises <code>RuntimeError</code> with the reason when something is wrong.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">files</span><span class="cb-lang">python</span></div><pre><code class="language-python">import deflickerfy
+
+r = deflickerfy.clean("clip.mp4")
+print(r.output, r.changed, "of", r.frames, "frames corrected")
+
+deflickerfy.clean("long.mp4", "part.mp4", start=90, duration=5,
+                  progress=lambda done, total: print(done, total))</code></pre></div></div>
+</div>
+<div class="row">
+<div class="prose">
+<h3>fix</h3><p>Corrects a numpy array of shape <code>(frames, height, width, 3)</code> and type <code>uint8</code>, and returns a new one. All frames are in memory at once, so use <code>clean</code> for long videos.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">frames</span><span class="cb-lang">python</span></div><pre><code class="language-python">import numpy as np
+
+frames = np.load("frames.npy")
+fixed = deflickerfy.fix(frames)</code></pre></div></div>
+</div>
+</section>
+<section class="section" id="video-kinds">
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<div class="eyebrow">Reference</div>
+<h2>Kinds of video <a class="anchor" href="#video-kinds" aria-label="Link to this section">#</a></h2>
+<p class="lede">What goes in, what comes out.</p>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Reads</td><td>Whatever your ffmpeg reads: mp4, mov, webm, mkv, avi and many more.</td></tr><tr><td>Sizes</td><td>From 64x64 to 8192x8192, any shape. An odd width or height loses one row or column, because h264 needs even ones.</td></tr><tr><td>Sound</td><td>Copied as it is when the file can hold it (AAC, MP3, AC-3, ALAC); otherwise turned into AAC.</td></tr><tr><td>HDR</td><td>iPhone (HLG, Dolby Vision 8.4) and PQ video is turned into ordinary video. The colours are kept close, but very bright highlights are squeezed.</td></tr><tr><td>10-bit video</td><td>Read, but worked on and written with 8 bits for each colour.</td></tr><tr><td>Phones</td><td>A video filmed upright comes out upright. Uneven frame times are made even, at the average rate, so the sound stays in step.</td></tr></tbody></table></div>
+</div>
+</div>
+</section>
+<section class="section" id="limits">
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<div class="eyebrow">Good to know</div>
+<h2>What it cannot do <a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+<p class="lede">It is honest work, not magic.</p>
+<ul><li><strong>Bands that hardly move.</strong> A place that is dark in every frame gives nothing to learn from. The slower the bands, the more may stay.</li><li><strong>Things that move fast through strong bands</strong> can keep a faint shade, or lose some sharpness.</li><li><strong>Black bands.</strong> Where a band is fully black the picture is taken from the frames around it. That needs a scene that does not change much.</li><li><strong>Several kinds of lamp at once</strong> are partly corrected.</li><li><strong>Flicker that is no lamp:</strong> auto exposure hunting, old film, timelapse and AI-generated video behave differently. This tool is not made for them.</li></ul>
+</div>
+</div>
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<p>Found a clip that comes out badly? <a href="https://github.com/magna-nz/Deflickerfy/issues">Open an issue</a> and attach a few seconds of it. Such clips are the most useful thing you can give this project.</p>
+</div>
+</div>
+</section>
+<section class="section" id="results">
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<div class="eyebrow">Good to know</div>
+<h2>How good, how fast <a class="anchor" href="#results" aria-label="Link to this section">#</a></h2>
+<p class="lede">Measured, with the misses left in.</p>
+<p>Error is the difference in light between a clip and its clean original, over patches of 40x8 pixels, after matching the overall brightness. 0 is perfect.</p><div class="table-wrap"><table><thead><tr><th>Test</th><th>Before</th><th>After</th></tr></thead><tbody><tr><td>368 pairs of real flicker, 10 frames each: typical</td><td>26.3</td><td>8.4</td></tr><tr><td>The same: average</td><td>38.7</td><td>11.9</td></tr><tr><td>Hallway (above)</td><td>158.1</td><td>8.8</td></tr><tr><td>Cafe pan, simulated (above)</td><td>51.1</td><td>3.1</td></tr></tbody></table></div><p>361 of the 368 came out better than they went in, 231 of them with less than half the error; one got worse by more than 1. The pairs come from <a href="https://github.com/qulishen/BurstDeflicker">BurstDeflicker</a>. One more pair was left out because its clean original does not match. <strong>The method was developed while looking at these pairs</strong>, so expect somewhat less on a clip it has never seen.</p><h3>Speed</h3><p>On a MacBook Pro with an M4 Pro, 3 seconds of 720p video take about 6 seconds and 20 seconds take about 50; 4K takes about twice as long. A video without flicker is done in less than half the time. The program uses about 2 GB of memory at 720p and 3.5 GB at 4K, however long the video is.</p>
+</div>
+</div>
+</section>
+<section class="section" id="samples">
+<div class="row">
+<div class="prose">
+<div class="eyebrow">Good to know</div>
+<h2>Sample videos <a class="anchor" href="#samples" aria-label="Link to this section">#</a></h2>
+<p class="lede">Real and simulated flicker with known answers, to try things on.</p>
+<p>The samples are kept with a <a href="https://github.com/magna-nz/Deflickerfy/releases/tag/samples-v1">release</a> rather than in the repository, so that a clone stays small. The script downloads them and checks that they arrived whole. The tests use them too, on every change.</p><p><a href="https://github.com/magna-nz/Deflickerfy/blob/main/samples/README.md">Where each one comes from, and its licence</a>.</p>
+</div>
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">samples</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">git clone https://github.com/magna-nz/Deflickerfy
+cd Deflickerfy
+samples/fetch.sh
+deflickerfy samples/data/hallway.mp4 --compare</code></pre></div></div>
+</div>
+</section>
+<section class="section" id="faq">
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<div class="eyebrow">Good to know</div>
+<h2>Questions <a class="anchor" href="#faq" aria-label="Link to this section">#</a></h2>
+<p class="lede"></p>
+<h3>Is my video uploaded anywhere?</h3><p>No. The program never uses the network.</p><h3>It says that no graphics chip was found</h3><p>Deflickerfy does its work on the graphics chip, through Metal, DirectX 12 or Vulkan. On Linux, installing <code>mesa-vulkan-drivers</code> often helps; it also has a software version, which works but is slow. Inside a virtual machine there may be none.</p><h3>It says that no flicker was found, but I see it</h3><p>Then it is very faint, or not the kind this tool knows. Please <a href="https://github.com/magna-nz/Deflickerfy/issues">send a few seconds of it</a>.</p><h3>Can I avoid flicker while filming?</h3><p>Yes: set the shutter to 1/50 or 1/100 where the mains is 50 Hz, and 1/60 or 1/120 where it is 60 Hz. Dimmed LEDs may flicker at any speed; then try shutter times until the bands are gone.</p>
+</div>
+</div>
+</section>
+
+<footer class="site-foot">Deflickerfy is free and open source under the <a href="https://github.com/magna-nz/Deflickerfy/blob/main/LICENSE">MIT licence</a>. Where the pictures come from is in <a href="https://github.com/magna-nz/Deflickerfy/blob/main/samples/README.md">samples/README.md</a>.</footer>
+</div>
+</div>
+<script src="site.js"></script>
+</body>
+</html>

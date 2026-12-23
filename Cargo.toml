@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = ["engine", "cli", "python"]
+default-members = ["engine", "cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/magna-nz/Deflickerfy"
+homepage = "https://magna-nz.github.io/Deflickerfy/"
+rust-version = "1.92"
+
+[profile.release]
+lto = "thin"
+
+# the slow-lamp fit is far too slow without optimisation
+[profile.dev]
+opt-level = 2
+
+[profile.test]
+opt-level = 2
