@@ -2,7 +2,7 @@
 use crate::{args, clean};
 use std::{ffi::OsString, io::IsTerminal, process::ExitCode, time::Instant};
 
-fn quoted(s: &str) -> String {
+pub(crate) fn quoted(s: &str) -> String {
     let mut o = String::from('"');
     for c in s.chars() {
         match c {
@@ -34,6 +34,15 @@ pub fn code(words: impl IntoIterator<Item = OsString>) -> u8 {
     if a.version {
         println!("deflickerfy {}", env!("CARGO_PKG_VERSION"));
         return 0;
+    }
+    if let Some(w) = &a.web {
+        return match crate::web::serve(&a.inputs, w, a.options.ffmpeg.as_deref()) {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("deflickerfy: {e}");
+                1
+            }
+        };
     }
     let live = std::io::stderr().is_terminal() && !a.quiet && !a.json;
     let mut failed = 0;

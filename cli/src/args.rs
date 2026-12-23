@@ -6,6 +6,7 @@ pub const HELP: &str = "\
 Removes LED flicker and rolling bands from video.
 
 Usage: deflickerfy <video>... [options]
+       deflickerfy web [video]...     the same in your browser, on this computer
 
 The result goes next to the original, with \"-deflickered\" added to its name.
 
@@ -24,7 +25,18 @@ Options:
   -q, --quiet              say nothing unless something goes wrong
   -h, --help               show this
   -V, --version            show the version
+
+For deflickerfy web:
+      --port <number>      where the page is (default 4680, or any that is free)
+      --no-open            do not open the browser
 ";
+
+/// the page in the browser
+#[derive(Debug, Default, PartialEq)]
+pub struct Web {
+    pub port: Option<u16>,
+    pub quiet: bool,
+}
 
 #[derive(Debug, Default)]
 pub struct Args {
@@ -34,10 +46,15 @@ pub struct Args {
     pub quiet: bool,
     pub help: bool,
     pub version: bool,
+    /// set when the page is wanted
+    pub web: Option<Web>,
 }
 
 pub fn read(words: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
-    let (mut a, mut words, mut plain) = (Args::default(), words.into_iter(), false);
+    let (mut a, mut words, mut plain) = (Args::default(), words.into_iter().peekable(), false);
+    if words.next_if(|w| w == "web").is_some() {
+        a.web = Some(Web::default());
+    }
     while let Some(word) = words.next() {
         let text = word.to_string_lossy().into_owned();
         if plain || !text.starts_with('-') || text == "-" {
@@ -64,6 +81,12 @@ pub fn read(words: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
                     Some(v.to_string_lossy().parse().map_err(|_| format!("{} is not a whole number", v.to_string_lossy()))?);
             }
             "--ffmpeg" => a.options.ffmpeg = Some(value()?.into()),
+            "--port" if a.web.is_some() => {
+                let v = value()?;
+                let v = v.to_string_lossy();
+                a.web.as_mut().unwrap().port = Some(v.parse().map_err(|_| format!("{v} is not a port: use 1 to 65535"))?);
+            }
+            "--no-open" if a.web.is_some() => a.web.as_mut().unwrap().quiet = true,
             "--compare" => a.options.compare = true,
             "--protect-motion" => a.options.protect_motion = true,
             "--overwrite" => a.options.overwrite = true,
@@ -75,6 +98,14 @@ pub fn read(words: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
         }
     }
     if a.help || a.version {
+        return Ok(a);
+    }
+    if a.web.is_some() {
+        // everything else is chosen on the page
+        let only = Options { ffmpeg: a.options.ffmpeg.clone(), ..Default::default() };
+        if a.json || a.quiet || a.options != only {
+            return Err("deflickerfy web takes videos, --port, --no-open and --ffmpeg; the rest is chosen on the page".into());
+        }
         return Ok(a);
     }
     if a.inputs.is_empty() {
@@ -122,6 +153,17 @@ mod tests {
     #[test]
     fn names_that_look_like_options() {
         assert_eq!(go("-- -odd.mp4").unwrap().inputs, [PathBuf::from("-odd.mp4")]);
+    }
+
+    #[test]
+    fn the_page() {
+        let a = go("web a.mp4 --port 5000 --no-open").unwrap();
+        assert_eq!((a.inputs, a.web), (vec![PathBuf::from("a.mp4")], Some(Web { port: Some(5000), quiet: true })));
+        assert!(go("web").unwrap().inputs.is_empty());
+        assert_eq!(go("./web").unwrap().web, None);
+        for s in ["web --port x", "web --compare", "web --json", "a.mp4 --port 5000"] {
+            assert!(go(s).is_err(), "{s:?}");
+        }
     }
 
     #[test]

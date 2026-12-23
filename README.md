@@ -20,9 +20,9 @@
   <br /><br />
   <img src="docs/pan.gif" alt="A camera drifting through a cafe with soft bands, and the same cafe without them" width="820" />
   <br /><br />
-  <img src="docs/grow-light.gif" alt="Plants under a pink grow light with dark upright bands, and the same scene without the bands" width="560" />
+  <img src="docs/web.jpg" alt="The Deflickerfy page in a browser: a cafe with dark bands left of a divider and even light on the right, next to a Download button" width="820" />
   <br />
-  <sub>Hallway and grow light: real flicker. Hard, slow bands like the grow light's do not go away completely. Cafe: simulated on a real photo. <a href="samples/README.md">Credits</a>.</sub>
+  <sub>Hallway: real flicker. Cafe: simulated on a real photo. Last picture: <code>deflickerfy web</code>. <a href="samples/README.md">Credits</a>.</sub>
 </div>
 
 ## Install
@@ -56,7 +56,15 @@ deflickerfy clip.mov --codec prores                          # for editing
 
 (`./deflickerfy` if you have not put it on your PATH.) All options: `deflickerfy --help`, or the [docs](https://magna-nz.github.io/Deflickerfy/#options).
 
-From Python:
+### In the browser
+
+```sh
+deflickerfy web
+```
+
+Opens a page that runs on your own computer: drop videos on it, compare, download. Nothing is uploaded.
+
+### From Python
 
 ```python
 import deflickerfy

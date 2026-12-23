@@ -40,7 +40,7 @@ jobs:
           - { name: Linux, os: ubuntu-latest, rust: true, python: true, threads: 2 }
           # The software graphics of Windows are slow, so the same tests are shared out. They also crash when two tests
           # of one program use them at the same moment (inside d3d10warp.dll), so there it is one test at a time.
-          - { name: "Windows, command", os: windows-latest, rust: true, only: "-p deflickerfy --lib --bins --test files", threads: 2 } # every test here starts its own program
+          - { name: "Windows, command", os: windows-latest, rust: true, only: "-p deflickerfy --lib --bins --test files --test web", threads: 2 } # every test here starts its own program
           - { name: "Windows, samples", os: windows-latest, rust: true, only: "-p deflickerfy --test samples", threads: 1 }
           - { name: "Windows, engine", os: windows-latest, rust: true, only: "-p deflickerfy-engine", threads: 1 }
           - { name: "Windows, Python", os: windows-latest, python: true }
