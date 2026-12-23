@@ -3,6 +3,7 @@
 ## 0.2.0
 
 - `deflickerfy web`: the same in your browser, on your own computer. Drop videos on the page, watch, compare, download.
+- Windows: stopping halfway could leave an unfinished `.partial` file behind. It no longer does.
 
 ## 0.1.0
 

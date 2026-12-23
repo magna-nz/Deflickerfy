@@ -157,7 +157,7 @@ fn part(o: &Options) -> Vec<String> {
 
 struct Writer {
     run: Child,
-    words: JoinHandle<String>,
+    words: Option<JoinHandle<String>>,
 }
 
 impl Writer {
@@ -208,7 +208,7 @@ impl Writer {
             let _ = err.read_to_end(&mut b);
             String::from_utf8_lossy(&b).trim().to_string()
         });
-        Ok(Self { run, words })
+        Ok(Self { run, words: Some(words) })
     }
     fn write(&mut self, frame: &[u8]) -> bool {
         self.run.stdin.as_mut().is_some_and(|i| i.write_all(frame).is_ok())
@@ -216,12 +216,20 @@ impl Writer {
     fn finish(mut self) -> Result<(), String> {
         drop(self.run.stdin.take());
         let ok = self.run.wait().is_ok_and(|s| s.success());
-        let words = self.words.join().unwrap_or_default();
+        let words = self.words.take().and_then(|w| w.join().ok()).unwrap_or_default();
         if ok {
             Ok(())
         } else {
             Err(format!("ffmpeg could not write the result: {words}"))
         }
+    }
+}
+
+impl Drop for Writer {
+    fn drop(&mut self) {
+        // Windows does not delete a file that ffmpeg still has open.  After `finish` this does nothing.
+        let _ = self.run.kill();
+        let _ = self.run.wait();
     }
 }
 
@@ -243,7 +251,13 @@ struct Unfinished(Option<PathBuf>);
 impl Drop for Unfinished {
     fn drop(&mut self) {
         if let Some(p) = &self.0 {
-            let _ = std::fs::remove_file(p);
+            // on Windows a virus scanner may hold the file for a moment
+            for _ in 0..40 {
+                if std::fs::remove_file(p).is_ok() || !p.exists() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
         }
     }
 }

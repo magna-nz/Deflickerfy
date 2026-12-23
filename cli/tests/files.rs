@@ -1,5 +1,5 @@
 //! The command on real files.  Needs ffmpeg and a graphics chip.
-use deflickerfy::{find_ffmpeg, probe, Light};
+use deflickerfy::{clean_until, find_ffmpeg, probe, Light, Options};
 use std::{
     io::Write,
     path::{Path, PathBuf},
@@ -113,6 +113,16 @@ fn corrects_a_file_and_keeps_its_sound() {
     assert!(b.len() == N && is < was / 5., "{was:.1} before, {is:.2} after");
     let v = probe(&find_ffmpeg(None).unwrap(), &d.at("clip-deflickered.mp4")).unwrap();
     assert_eq!((v.w, v.h, v.rate, v.sound.as_deref()), (W, H, (25, 1), Some("aac")));
+}
+
+#[test]
+fn stopping_halfway_leaves_nothing_behind() {
+    let d = Folder::new("halfway");
+    film(&d.at("clip.mp4"), &[]);
+    for n in 1..=4 {
+        let e = clean_until(&d.at("clip.mp4"), &Options::default(), |done, _| done < 5 * n).err();
+        assert_eq!((e.as_deref(), d.names()), (Some("stopped"), vec!["clip.mp4".to_string()]));
+    }
 }
 
 #[test]
