@@ -100,6 +100,11 @@ pub struct Gpu {
     built: RefCell<f64>,
 }
 const SLOTS: usize = 512;
+/// the largest piece of graphics memory that can be used at once, in bytes.  For checking: DEFLICKERFY_MOST_MB makes it less
+fn most(l: &wgpu::Limits) -> u64 {
+    let set = std::env::var("DEFLICKERFY_MOST_MB").ok().and_then(|v| v.parse::<u64>().ok()).map_or(u64::MAX, |v| v << 20);
+    l.max_storage_buffer_binding_size.min(l.max_buffer_size).min(set)
+}
 pub fn f(v: f32) -> u32 {
     v.to_bits()
 }
@@ -162,7 +167,7 @@ impl Gpu {
             .await
             .map_err(|e| format!("no usable graphics chip was found ({e})"))?;
         let have = ad.limits();
-        let most = have.max_storage_buffer_binding_size.min(have.max_buffer_size);
+        let most = most(&have);
         if most < need {
             return Err(format!(
                 "the graphics chip ({}) cannot handle a video of this size: {} MB of memory in one piece are needed, and it allows {} MB",
@@ -171,11 +176,7 @@ impl Gpu {
                 most >> 20
             ));
         }
-        let lim = wgpu::Limits {
-            max_buffer_size: have.max_buffer_size,
-            max_storage_buffer_binding_size: have.max_storage_buffer_binding_size,
-            ..Default::default()
-        };
+        let lim = wgpu::Limits { max_buffer_size: have.max_buffer_size, max_storage_buffer_binding_size: most, ..Default::default() };
         let (dev, q) = ad
             .request_device(&wgpu::DeviceDescriptor { required_limits: lim, ..Default::default() })
             .await
@@ -198,6 +199,9 @@ impl Gpu {
             clock: Default::default(),
             built: Default::default(),
         })
+    }
+    pub fn most(&self) -> u64 {
+        most(&self.dev.limits())
     }
     /// scratch or result space; contents are whatever was there before
     pub fn buf(&self, bytes: usize) -> Buf {

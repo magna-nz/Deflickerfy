@@ -6,6 +6,11 @@ use crate::{
 
 pub const RAD: usize = 8;
 pub const SPAN: usize = 2 * RAD + 1;
+/// size of the small copies that everything is worked out on: 320 x 180
+const POINTS: usize = 320 * 180;
+/// graphics memory they need in one piece, in bytes, and the least that still gives good results
+const ROOM: u64 = 320 << 20;
+const LEAST: usize = 128 << 20;
 /// w, h: size used for tracking; w2, h2: twice that, the size of the small copies; fw, fh: the video
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Dim {
@@ -17,12 +22,12 @@ pub struct Dim {
     pub fh: usize,
 }
 impl Dim {
-    /// about 320 x 180 points in the video's own shape, whatever its size
-    pub fn of(fw: usize, fh: usize) -> Self {
-        let s = (320. * 180. / (fw * fh) as f64).sqrt();
+    /// about that many points in the video's own shape, whatever its size
+    pub fn of(fw: usize, fh: usize, points: usize) -> Self {
+        let s = (points as f64 / (fw * fh) as f64).sqrt();
         let r = |v: f64| ((v / 4.).round() as usize * 4).max(32);
         let (mut w, mut h) = (r(fw as f64 * s), r(fh as f64 * s));
-        while w * h > 57600 && w.max(h) > 36 {
+        while w * h > points && w.max(h) > 36 {
             if w > h {
                 w -= 4
             } else {
@@ -70,10 +75,12 @@ const BOTH: K = K(
 const COPY: K = K("copy", "A:ru B:wu", "n", "if (i < p.n) { B[i] = A[i]; }");
 
 impl Eng {
-    pub async fn new(d: Dim) -> Result<Self, String> {
-        // the notes on a stretch of small copies, or the full-size neighbours that very dark bands are filled from
-        let need = (320 << 20).max(SPAN * d.fw * d.fh * 4) as u64;
-        let g = Gpu::new(need).await?;
+    pub async fn new(fw: usize, fh: usize) -> Result<Self, String> {
+        // the full-size neighbours that very dark bands are filled from cannot be made smaller
+        let g = Gpu::new((SPAN * fw * fh * 4).max(LEAST) as u64).await?;
+        // the notes on a stretch of small copies can: a chip that allows less memory in one piece gets smaller copies
+        let points = (POINTS as u64).min(POINTS as u64 * g.most() / ROOM) as usize;
+        let d = Dim::of(fw, fh, points);
         let flow = Flow::new(&g, d.w, d.h);
         Ok(Self { g: g.into(), d, flow })
     }

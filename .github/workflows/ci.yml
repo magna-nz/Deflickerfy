@@ -44,6 +44,9 @@ jobs:
         shell: bash
     env:
       DEFLICKERFY_SAMPLES: required # a missing sample is a failure here, not a skip
+      # Linux and Windows have no graphics chip here. Software does its work, with the smaller working copies that
+      # chips with little memory get: Linux's allows no more, and on Windows the full size takes hours.
+      DEFLICKERFY_MOST_MB: ${{ matrix.name != 'macOS' && '128' || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: ffmpeg, and software graphics where there is no graphics chip

@@ -65,7 +65,7 @@ pub struct Long {
 
 impl Long {
     pub async fn new(w: usize, h: usize) -> Result<Self, String> {
-        let e = Eng::new(Dim::of(w, h)).await?;
+        let e = Eng::new(w, h).await?;
         let none = e.g.zeros(4);
         let side = e.flipped();
         Ok(Self {
