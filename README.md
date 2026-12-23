@@ -56,7 +56,17 @@ deflickerfy clip.mov --codec prores                          # for editing
 
 (`./deflickerfy` if you have not put it on your PATH.) All options: `deflickerfy --help`, or the [docs](https://magna-nz.github.io/Deflickerfy/#options).
 
-From Python:
+### In the browser
+
+```sh
+deflickerfy web
+```
+
+<img src="docs/web.jpg" alt="The Deflickerfy page: a cafe with dark bands left of a divider and even light on the right" width="820" />
+
+Opens a page that runs on your own computer: drop videos on it, compare, download. Nothing is uploaded. (Newer than version 0.1.0: until the next release, [build it](https://magna-nz.github.io/Deflickerfy/#install).)
+
+### From Python
 
 ```python
 import deflickerfy

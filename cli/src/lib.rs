@@ -3,6 +3,7 @@ mod args;
 pub mod command;
 pub mod hdr;
 mod probe;
+mod web;
 pub use probe::{clock, probe, Light, Video};
 
 use deflickerfy_engine::{pack, unpack, Long, SIDES};
@@ -37,7 +38,7 @@ impl std::str::FromStr for Codec {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Options {
     /// where the result goes; next to the input when left out
     pub output: Option<PathBuf>,
@@ -160,14 +161,16 @@ struct Writer {
 }
 
 impl Writer {
-    fn new(ffmpeg: &Path, input: &Path, to: &Path, v: &Video, o: &Options) -> Result<Self, String> {
+    /// small: a size for the result, when it is only made to be looked at
+    fn new(ffmpeg: &Path, input: &Path, to: &Path, v: &Video, o: &Options, small: Option<(usize, usize)>) -> Result<Self, String> {
         let matrix = if v.matrix == "bt601" { "bt601" } else { "bt709" };
         let tag = if matrix == "bt601" { "smpte170m" } else { "bt709" };
         let w = if o.compare { 2 * v.w } else { v.w };
         let ten = o.codec == Codec::ProRes;
         // most players want an even width and height
         let look = format!(
-            "crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0,scale=out_color_matrix={matrix}:out_range=tv:flags=accurate_rnd+full_chroma_int,format={},setsar={}/{},setparams=range=tv:colorspace={tag}:color_primaries={tag}:color_trc={tag}",
+            "crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0,scale={}out_color_matrix={matrix}:out_range=tv:flags=accurate_rnd+full_chroma_int,format={},setsar={}/{},setparams=range=tv:colorspace={tag}:color_primaries={tag}:color_trc={tag}",
+            small.map_or(String::new(), |(w, h)| format!("{w}:{h}:")),
             if ten { "yuv422p10le" } else { "yuv420p" },
             v.pixel.0,
             v.pixel.1
@@ -178,6 +181,8 @@ impl Writer {
         c.args(["-map", "0:v:0", "-map", "1:a?", "-map_metadata", "1", "-vf", &look]);
         let quality = o.quality.unwrap_or(16).to_string();
         match o.codec {
+            // many key frames, so that jumping about is quick
+            Codec::H264 if small.is_some() => c.args(["-c:v", "libx264", "-preset", "veryfast", "-g", "15", "-crf", &quality]),
             Codec::H264 => c.args(["-c:v", "libx264", "-preset", "medium", "-crf", &quality]),
             Codec::Hevc => {
                 c.args(["-c:v", "libx265", "-preset", "medium", "-x265-params", "log-level=error", "-tag:v", "hvc1", "-crf", &quality])
@@ -220,13 +225,14 @@ impl Writer {
     }
 }
 
-/// original on the left, result on the right, a thin line between them
-fn beside(a: &[u8], b: &[u8], w: usize) -> Vec<u8> {
+/// original on the left, result on the right, a thin line between them if wanted
+fn beside(a: &[u8], b: &[u8], w: usize, line: bool) -> Vec<u8> {
     let row = 3 * w;
+    let line = if line { 6 } else { 0 };
     let mut o = Vec::with_capacity(a.len() * 2);
     for (a, b) in a.chunks_exact(row).zip(b.chunks_exact(row)) {
-        o.extend_from_slice(&a[..row - 6]);
-        o.extend_from_slice(&[255; 6]);
+        o.extend_from_slice(&a[..row - line]);
+        o.extend_from_slice(&[255; 6][..line]);
         o.extend_from_slice(b);
     }
     o
@@ -252,6 +258,18 @@ pub fn clean(input: &Path, o: &Options, mut progress: impl FnMut(usize, Option<u
 
 /// The same, but stops with an error as soon as `progress` says false.
 pub fn clean_until(input: &Path, o: &Options, mut progress: impl FnMut(usize, Option<usize>) -> bool) -> Result<Done, String> {
+    clean_seen(input, o, |s| progress(s.done, s.total))
+}
+
+/// One frame is finished: how many are, how many there will be, and the frame before and after, three bytes a pixel.
+struct Step<'a> {
+    done: usize,
+    total: Option<usize>,
+    was: &'a [u8],
+    is: &'a [u8],
+}
+
+fn clean_seen(input: &Path, o: &Options, mut progress: impl FnMut(Step) -> bool) -> Result<Done, String> {
     if !(o.start >= 0. && o.start.is_finite()) || o.duration.is_some_and(|d| !(d > 0. && d.is_finite())) {
         return Err("the start must be 0 or later, and the duration more than 0".into());
     }
@@ -286,7 +304,7 @@ pub fn clean_until(input: &Path, o: &Options, mut progress: impl FnMut(usize, Op
     // the file is read twice: once ahead, to learn how the light behaves, and once behind, to correct the frames
     let mut ahead = Reader::new(&ffmpeg, input, &v, o)?;
     let mut behind = Reader::new(&ffmpeg, input, &v, o)?;
-    let mut writer = Writer::new(&ffmpeg, input, &partial, &v, o)?;
+    let mut writer = Writer::new(&ffmpeg, input, &partial, &v, o, None)?;
     let (frames, changed, cuts) = pollster::block_on(async {
         let mut l = Long::new(v.w, v.h).await?;
         l.protect = o.protect_motion;
@@ -326,16 +344,17 @@ pub fn clean_until(input: &Path, o: &Options, mut progress: impl FnMut(usize, Op
                     unpack(&made, &mut f);
                     let was = &held[done - first];
                     changed += (f != *was) as usize;
-                    if !writer.write(&if o.compare { beside(was, &f, v.w) } else { f }) {
+                    let both = o.compare.then(|| beside(was, &f, v.w, true));
+                    if !writer.write(both.as_ref().unwrap_or(&f)) {
                         return Ok((done, changed, vec![])); // ffmpeg says why when it is asked to finish
                     }
                     done += 1;
+                    if !progress(Step { done, total: total.map(|t| t.max(done)), was, is: &f }) {
+                        return Err("stopped".into());
+                    }
                     while first + 9 < done {
                         held.pop_front();
                         first += 1;
-                    }
-                    if !progress(done, total.map(|t| t.max(done))) {
-                        return Err("stopped".into());
                     }
                 }
                 if !l.step().await {
@@ -368,7 +387,7 @@ mod tests {
     #[test]
     fn side_by_side() {
         let (a, b) = (vec![1; 4 * 2 * 3], vec![2; 4 * 2 * 3]);
-        let o = beside(&a, &b, 4);
+        let o = beside(&a, &b, 4, true);
         assert_eq!(o.len(), 48);
         assert_eq!(o[..24], [vec![1; 6], vec![255; 6], vec![2; 12]].concat());
     }

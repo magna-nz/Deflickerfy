@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Deflickerfy</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="empty">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a1 1 0 0 0 1.5.9l12-7.4a1 1 0 0 0 0-1.8l-12-7.4a1 1 0 0 0-1.5.9z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1.4"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"/></symbol>
+  <symbol id="i-loud" viewBox="0 0 24 24"><path d="M3 9.5v5a1 1 0 0 0 1 1h3.2l4.6 3.9a.8.8 0 0 0 1.3-.6V5.2a.8.8 0 0 0-1.3-.6L7.200 8.500H4a1 1 0 0 0-1 1z"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19 5.800a9 9 0 0 1 0 12.400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-quiet" viewBox="0 0 24 24"><path d="M3 9.500v5a1 1 0 0 0 1 1h3.200l4.600 3.900a.8.800 0 0 0 1.300-.6V5.200a.8.800 0 0 0-1.300-.6L7.200 8.500H4a1 1 0 0 0-1 1z"/><path d="M16.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3.500v11m-4.500-4.200L12 14.800l4.500-4.500M4.500 17v2a1.500 1.500 0 0 0 1.500 1.500h12a1.500 1.500 0 0 0 1.500-1.500v-2" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shut" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<header>
+  <img src="mark.svg" alt="" width="36" height="36">
+  <b>Deflickerfy</b>
+  <span>Running on this computer</span>
+</header>
+
+<main id="welcome">
+  <div id="room">
+    <svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A practice room lit by two lamps. Dark bands roll down the picture left of the divider; right of it the light is steady.">
+      <defs>
+        <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#8fd8c4"/><stop offset=".62" stop-color="#3f9d90"/><stop offset="1" stop-color="#2a7c76"/></linearGradient>
+        <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#d98f5c"/><stop offset="1" stop-color="#a85a3c"/></linearGradient>
+        <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#fffbe0" stop-opacity=".62"/><stop offset="1" stop-color="#fff3c0" stop-opacity="0"/></linearGradient>
+        <linearGradient id="body" x2="1" y2="1"><stop stop-color="#f2745f"/><stop offset="1" stop-color="#bf3f35"/></linearGradient>
+        <linearGradient id="night" x2="0" y2="1"><stop stop-color="#1d3557"/><stop offset="1" stop-color="#e08a6d"/></linearGradient>
+        <radialGradient id="pool"><stop stop-color="#ffe9b8" stop-opacity=".8"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></radialGradient>
+        <clipPath id="pane"><rect x="1300" y="236" width="214" height="250" rx="6"/></clipPath>
+        <clipPath id="gb"><path id="guitar" d="M1010 560c-34 0-50 26-44 54 4 18 0 30-12 44-24 28-14 86 56 86s80-58 56-86c-12-14-16-26-12-44 6-28-10-54-44-54z"/></clipPath>
+      </defs>
+      <rect width="1600" height="900" fill="url(#wall)"/>
+      <g fill="#2f8a80" opacity=".5"><rect y="640" width="1600" height="12"/><path d="M0 652h1600v70H0z" opacity=".55"/></g>
+      <!-- window -->
+      <rect x="1286" y="222" width="242" height="278" rx="12" fill="#f4efe0"/>
+      <g clip-path="url(#pane)"><rect x="1300" y="236" width="214" height="250" fill="url(#night)"/><circle cx="1462" cy="290" r="20" fill="#f8efd2"/>
+        <path d="M1300 486v-70h34v-32h40v52h30v-86h44v64h30v-26h36v98z" fill="#142840"/><path d="M1312 432h8v10h-8zM1346 400h8v10h-8zM1418 366h8v10h-8zM1432 390h8v10h-8zM1490 422h8v10h-8z" fill="#ffd98a"/></g>
+      <path d="M1407 236v250M1300 356h214" stroke="#f4efe0" stroke-width="10"/><rect x="1272" y="498" width="270" height="18" rx="6" fill="#fffaf0"/>
+      <!-- posters -->
+      <g transform="rotate(-3 760 350)"><rect x="676" y="250" width="160" height="214" fill="#f7eedb"/><circle cx="756" cy="334" r="52" fill="#e2604f"/><path d="M676 400q80-54 160 0v64H676z" fill="#1f4b57"/></g>
+      <g transform="rotate(2 916 330)"><rect x="866" y="262" width="110" height="146" fill="#f2c14e"/><path d="M886 372l36-78 34 78z" fill="#24404a"/><circle cx="922" cy="300" r="10" fill="#fff7e2"/></g>
+      <!-- floor and light -->
+      <rect y="722" width="1600" height="178" fill="url(#floor)"/><path d="M0 722h1600v7H0z" fill="#7d3f2c"/><path d="M0 782h1600M0 842h1600M210 729l-60 171M520 729l-30 171M820 729v171M1130 729l34 171M1430 729l66 171" stroke="#8f4b33" stroke-width="3" opacity=".5"/>
+      <ellipse cx="800" cy="800" rx="700" ry="92" fill="url(#pool)"/>
+      <ellipse cx="900" cy="812" rx="480" ry="62" fill="#264b5e"/><ellipse cx="900" cy="808" rx="430" ry="50" fill="none" stroke="#f2c14e" stroke-width="6"/><ellipse cx="900" cy="808" rx="380" ry="39" fill="none" stroke="#e2604f" stroke-width="5"/>
+      <!-- amplifier -->
+      <g><ellipse cx="1240" cy="790" rx="146" ry="16" fill="#1b2a30" opacity=".35"/><rect x="1116" y="586" width="236" height="200" rx="16" fill="#26343c"/><path d="M1312 586h24a16 16 0 0 1 16 16v168a16 16 0 0 1-16 16h-24z" fill="#17232a"/><rect x="1132" y="602" width="204" height="34" rx="6" fill="#e9d9b4"/><g fill="#26343c"><circle cx="1154" cy="619" r="8"/><circle cx="1180" cy="619" r="8"/><circle cx="1206" cy="619" r="8"/><circle cx="1232" cy="619" r="8"/></g><circle cx="1314" cy="619" r="6" fill="#e2604f"/><rect x="1132" y="646" width="204" height="124" rx="8" fill="#8b7355"/><path d="M1132 666h204M1132 686h204M1132 706h204M1132 726h204M1132 746h204" stroke="#6f5a40" stroke-width="5"/><circle cx="1234" cy="708" r="48" fill="#4b3c2b" opacity=".5"/></g>
+      <!-- cat on the amplifier -->
+      <g><path d="M1300 584c60 4 62 40 50 74-5 15-18 12-14-2 8-28 2-44-34-46z" fill="#e8a14c"/><path d="M1176 588c-6-56 24-92 70-92 44 0 74 40 66 92z" fill="#f0ad58"/><path d="M1282 516c22 18 32 44 30 72h-34c14-24 14-48 4-72z" fill="#d88f3d"/><path d="M1166 470l-6-40 28 18q14-6 30 0l26-20-2 42c4 34-14 52-40 52s-42-18-36-52z" fill="#f0ad58"/><path d="M1186 482q7 7 14 0M1208 482q7 7 14 0M1200 496l4 4 4-4" stroke="#4a2f1b" stroke-width="3.500" fill="none" stroke-linecap="round"/><path d="M1190 448l6 14M1204 446v15M1218 448l-6 14M1262 520l20 10M1270 546l24 6" stroke="#c47a2c" stroke-width="5" stroke-linecap="round"/><ellipse cx="1204" cy="584" rx="22" ry="9" fill="#fbe3bd"/></g>
+      <!-- guitar on a stand -->
+      <ellipse cx="1010" cy="800" rx="92" ry="13" fill="#1b2a30" opacity=".4"/><path d="M1010 700l-58 98M1010 700l58 98M968 744h84" stroke="#22323a" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <use href="#guitar" fill="url(#body)"/><g clip-path="url(#gb)"><path d="M1032 550c54 40 50 80 30 100s20 80-30 110h60V550z" fill="#8f2a28" opacity=".55"/><path d="M972 610q10 60-6 80-18 24 6 50 10-60 34-70z" fill="#fff3dc" opacity=".9"/></g>
+      <path d="M1003 356h14v300h-14z" fill="#5a3524"/><path d="M1003 390h14M1003 420h14M1003 450h14M1003 480h14M1003 510h14M1003 540h14M1003 570h14" stroke="#e9d9b4" stroke-width="2.500"/><path d="M998 306q12-10 24 0l-3 52h-18z" fill="#d98f5c"/><path d="M994 318h-7M994 332h-7M994 346h-7" stroke="#e9e4d6" stroke-width="5" stroke-linecap="round"/><rect x="992" y="640" width="36" height="9" rx="3" fill="#24343c"/><rect x="992" y="664" width="36" height="9" rx="3" fill="#24343c"/><rect x="988" y="700" width="44" height="10" rx="3" fill="#e9e4d6"/><path d="M1007 330v372M1010 330v372M1013 330v372" stroke="#f7f2e4" stroke-width="1"/>
+      <!-- stool and plant -->
+      <g transform="translate(120)"><ellipse cx="640" cy="806" rx="92" ry="12" fill="#1b2a30" opacity=".35"/><path d="M590 672l-22 132M690 672l22 132M582 752h116" stroke="#3a2a22" stroke-width="10" stroke-linecap="round"/><rect x="560" y="648" width="160" height="28" rx="14" fill="#f2c14e"/><path d="M660 648h46a14 14 0 0 1 0 28h-46z" fill="#cf9530"/></g>
+      <g transform="translate(120)"><path d="M598 650c-8-50-46-74-78-74 6 38 32 66 70 74zM612 650c-14-70-2-112 26-144 24 42 16 98-10 144zM632 650c12-54 46-74 82-72-8 40-38 66-74 72z" fill="#1f6b4d"/><path d="M632 650c12-54 46-74 82-72-30 14-54 38-70 70zM620 650c-4-60 2-104 18-144 24 42 16 98-10 144z" fill="#2f8d62"/><path d="M582 594h76l-10 56h-56z" transform="translate(-4)" fill="#e2604f"/><path d="M632 594h22l-10 56h-20z" fill="#b8423a"/></g>
+      <!-- lamps -->
+      <path d="M360 92h420l210 640H150z" fill="url(#beam)"/><path d="M960 92h420l210 640H750z" fill="url(#beam)"/>
+      <g><path d="M430 0v66M710 0v66M1030 0v66M1310 0v66" stroke="#1f4b4c" stroke-width="4"/><path d="M350 62h440l18 22H332zM950 62h440l18 22H932z" fill="#1f3d44"/><rect x="346" y="82" width="448" height="15" rx="7.500" fill="#fffdf0"/><rect x="946" y="82" width="448" height="15" rx="7.500" fill="#fffdf0"/></g>
+    </svg>
+    <div class="dark" aria-hidden="true"><i></i></div>
+    <div id="split" role="slider" tabindex="0" aria-label="Where the flicker ends" aria-valuemin="0" aria-valuemax="100" aria-valuenow="57"><b></b></div>
+  </div>
+
+  <section id="drop">
+    <h1>Take the flicker out of a video</h1>
+    <p>Dark bands and pulsing from LED light, gone. Your video stays on this computer.</p>
+    <button class="go" data-pick>Choose a video</button>
+    <small>or drop it anywhere on this page</small>
+  </section>
+</main>
+
+<main id="desk">
+  <nav id="list" aria-label="Your videos"></nav>
+  <section id="stage">
+    <div id="view">
+      <canvas id="canvas"></canvas>
+      <span class="tag left">Before</span><span class="tag right">After</span>
+      <div id="cut" role="slider" tabindex="0" aria-label="Compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><b></b></div>
+      <div id="note"></div>
+    </div>
+    <div id="keys">
+      <button id="run" aria-label="Play"><svg><use href="#i-play"/></svg></button>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">
+      <output id="time">0:00</output>
+      <button id="sound" aria-label="Sound"><svg><use href="#i-quiet"/></svg></button>
+      <button id="big" aria-label="Full screen"><svg><use href="#i-full"/></svg></button>
+    </div>
+    <video id="film" playsinline muted loop></video>
+  </section>
+  <aside id="side">
+    <h2 id="name"></h2>
+    <p id="facts"></p>
+    <div id="wish">
+      <fieldset><legend>How much</legend>
+        <label><input type="radio" name="part" value="all" checked><span>Whole video</span></label>
+        <label><input type="radio" name="part" value="try"><span>5 seconds from here</span></label>
+      </fieldset>
+      <fieldset><legend>Save as</legend>
+        <label><input type="radio" name="codec" value="h264" checked><span>H.264</span></label>
+        <label><input type="radio" name="codec" value="hevc"><span>HEVC</span></label>
+        <label><input type="radio" name="codec" value="prores"><span>ProRes</span></label>
+      </fieldset>
+      <label class="slide" id="size">Quality <output id="q">Very good</output><input id="quality" type="range" min="10" max="28" value="16"></label>
+      <label class="switch"><input id="protect" type="checkbox"><i></i><span>Protect movement<small>For hands or people that come out smeared. Some shade may stay on them.</small></span></label>
+      <button class="go" id="start">Remove the flicker</button>
+    </div>
+    <div id="busy">
+      <strong id="pct"></strong>
+      <div id="bar"><i></i></div>
+      <p id="left"></p>
+      <button class="calm" id="stop">Stop</button>
+    </div>
+    <div id="ready">
+      <strong id="said"></strong>
+      <p id="told"></p>
+      <a class="go" id="save" download><svg><use href="#i-save"/></svg><span>Download</span></a>
+      <button class="calm" id="again">Change something</button>
+    </div>
+  </aside>
+</main>
+
+<div id="over"><p>Drop it</p></div>
+<div id="say" role="status"></div>
+<input id="pick" type="file" accept="video/*,.mkv,.mov,.mp4,.m4v,.avi,.mts,.mxf" multiple hidden>
+<script src="app.js"></script>
+</body>
+</html>
