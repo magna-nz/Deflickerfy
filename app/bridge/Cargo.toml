@@ -1,0 +1,18 @@
+[package]
+name = "deflickerfy-bridge"
+description = "The engine for the Mac app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "deflickerfy_bridge"
+crate-type = ["staticlib"]
+
+[dependencies]
+deflickerfy = { path = "../../cli" }
+deflickerfy-engine = { path = "../../engine" }
+pollster = "0.4"

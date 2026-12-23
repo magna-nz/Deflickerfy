@@ -147,6 +147,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "deflickerfy-bridge"
+version = "0.1.0"
+dependencies = [
+ "deflickerfy",
+ "deflickerfy-engine",
+ "pollster",
+]
+
+[[package]]
 name = "deflickerfy-engine"
 version = "0.1.0"
 dependencies = [

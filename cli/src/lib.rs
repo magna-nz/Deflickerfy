@@ -1,7 +1,7 @@
 //! Removes LED flicker and rolling bands from video files.  ffmpeg reads and writes the files, [`deflickerfy_engine`] does the work.
 mod args;
 pub mod command;
-mod hdr;
+pub mod hdr;
 mod probe;
 pub use probe::{clock, probe, Light, Video};
 
@@ -50,6 +50,8 @@ pub struct Options {
     pub codec: Codec,
     /// lower is better and larger: 0 to 51
     pub quality: Option<u32>,
+    /// correct things that move by themselves no more than still things around them
+    pub protect_motion: bool,
     /// replace the output when it exists
     pub overwrite: bool,
     /// the ffmpeg program; looked for when left out
@@ -287,6 +289,7 @@ pub fn clean_until(input: &Path, o: &Options, mut progress: impl FnMut(usize, Op
     let mut writer = Writer::new(&ffmpeg, input, &partial, &v, o)?;
     let (frames, changed, cuts) = pollster::block_on(async {
         let mut l = Long::new(v.w, v.h).await?;
+        l.protect = o.protect_motion;
         let (mut seen, mut done, mut changed, mut ended) = (0, 0, 0, false);
         let mut held: VecDeque<Vec<u8>> = VecDeque::new(); // frames from `first` on
         let mut first = 0;

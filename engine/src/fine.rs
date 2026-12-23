@@ -5,7 +5,7 @@ use crate::{
     gpu::{f, half, Buf, K},
     pipeline::Work,
     prep::*,
-    rhythm::{median, Lamp},
+    rhythm::{median, par, Lamp},
 };
 use std::f64::consts::TAU;
 
@@ -123,6 +123,10 @@ fn far(h: f64, fa: f64, len: usize) -> bool {
     (v - v.round_ties_even()).abs() > 0.8 / len as f64
 }
 
+/// still things are looked for this many lines up and down, and a moving thing may differ from them by this much (logarithm of light)
+const STILL: usize = 2;
+const ROOM: f32 = 0.05;
+
 impl Eng {
     /// for each pair: how well the tracked motion and the camera's motion match; also the camera's motion
     fn matches(&self, s: &Buf, fl: &Buf, q: &Buf, np: usize) -> (Buf, Buf) {
@@ -233,6 +237,87 @@ impl Eng {
         }
         let w: Vec<u32> = self.tops(&top, n).await.iter().enumerate().filter(|v| *v.1 >= 0.01).map(|v| v.0 as u32).collect();
         k.push(&d, 1., &w);
+    }
+    /// a thing that moves on its own is corrected no more, and no less, than still things on the same line
+    pub async fn within(&self, k: &mut Work<'_>) {
+        let g = &self.g;
+        let n = k.n;
+        let (w, h, px, all) = (self.d.w, self.d.h, self.px(), self.sm(n));
+        let l = self.shrink(&k.x, n);
+        let lo = self.shrink(&k.o, n);
+        let own = g.buf(n * px * 16);
+        g.run(&SUB, all, &[&lo, &l, &own], &[]);
+        let s = self.flats(&lo, None, n);
+        drop(lo);
+        let fl = self.flows(&s, n, &Self::steps(n, &[1]));
+        let m = self.moving(&s, n, &fl);
+        let (own, l, m) = (g.read::<[f32; 4]>(&own, n * px).await, g.read::<[f32; 4]>(&l, n * px).await, g.read::<f32>(&m, n * px).await);
+        let dark = 0.01f32.ln();
+        let changes = par(n, |f| {
+            let (own, l, m) = (&own[f * px..][..px], &l[f * px..][..px], &m[f * px..][..px]);
+            if m.iter().all(|&v| v < 0.05) {
+                return None;
+            }
+            let wide = |v: &[f32], x: usize, y: usize| {
+                let mut t = 0f32;
+                for b in y.saturating_sub(2)..(y + 3).min(h) {
+                    for a in x.saturating_sub(2)..(x + 3).min(w) {
+                        t = t.max(v[b * w + a]);
+                    }
+                }
+                t
+            };
+            let light = |i: usize| (l[i][0] + l[i][1] + l[i][2]) / 3.;
+            let still: Vec<bool> = (0..px).map(|i| light(i) > dark && wide(m, i % w, i / w) < 0.1).collect();
+            // the range of corrections of still things around every line, where enough of them can be seen
+            let mut seen: Vec<(usize, [[f32; 2]; 3])> = vec![];
+            for y in 0..h {
+                let (a, b) = (y.saturating_sub(STILL) * w, (y + STILL + 1).min(h) * w);
+                let at: Vec<usize> = (a..b).filter(|&i| still[i]).collect();
+                if at.len() * 100 > 8 * w * (2 * STILL + 1) {
+                    seen.push((
+                        y,
+                        [0, 1, 2].map(|c| {
+                            let mut v: Vec<f32> = at.iter().map(|&i| own[i][c]).collect();
+                            [0.03, 0.97].map(|q| {
+                                let i = (q * (v.len() - 1) as f64).round() as usize;
+                                *v.select_nth_unstable_by(i, f32::total_cmp).1
+                            })
+                        }),
+                    ));
+                }
+            }
+            if seen.is_empty() {
+                return None;
+            }
+            let line = |y: usize| {
+                let i = seen.partition_point(|s| s.0 < y);
+                let (a, b) = (&seen[i.saturating_sub(1)], &seen[i.min(seen.len() - 1)]);
+                let t = if b.0 > a.0 { (y.clamp(a.0, b.0) - a.0) as f32 / (b.0 - a.0) as f32 } else { 0. };
+                [0, 1, 2].map(|c| [0, 1].map(|e| a.1[c][e] * (1. - t) + b.1[c][e] * t))
+            };
+            let lines: Vec<_> = (0..h).map(line).collect();
+            let soft: Vec<_> = (0..h)
+                .map(|y| {
+                    let near = |d: i64| &lines[(y as i64 + d).clamp(0, h as i64 - 1) as usize];
+                    [0, 1, 2].map(|c| [0, 1].map(|e| 0.25 * near(-1)[c][e] + 0.5 * near(0)[c][e] + 0.25 * near(1)[c][e]))
+                })
+                .collect();
+            let d: Vec<[f32; 4]> = (0..px)
+                .map(|i| {
+                    let t = if light(i) > dark { (2. * m[i]).clamp(0., 1.) } else { 0. };
+                    let c = |c: usize| (own[i][c].clamp(soft[i / w][c][0] - ROOM, soft[i / w][c][1] + ROOM) - own[i][c]) * t;
+                    [c(0), c(1), c(2), 0.]
+                })
+                .collect();
+            d.iter().any(|v| v[..3].iter().any(|v| v.abs() >= 0.02)).then_some(d)
+        });
+        let which: Vec<u32> = (0..n).filter(|&i| changes[i].is_some()).map(|i| i as u32).collect();
+        if which.is_empty() {
+            return;
+        }
+        let d: Vec<[f32; 4]> = changes.into_iter().flat_map(|c| c.unwrap_or_else(|| vec![[0.; 4]; px])).collect();
+        k.push(&g.blur(&g.load(&d), all, 0.8), 1., &which);
     }
     /// take the correction back where things move on their own
     pub async fn calm(&self, k: &mut Work<'_>, strength: f64) {

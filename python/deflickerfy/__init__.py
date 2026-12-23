@@ -45,6 +45,7 @@ def clean(
     duration: Optional[float] = None,
     codec: str = "h264",
     quality: Optional[int] = None,
+    protect_motion: bool = False,
     overwrite: bool = False,
     ffmpeg: Union[str, os.PathLike, None] = None,
     progress: Optional[Callable[[int, Optional[int]], object]] = None,
@@ -52,10 +53,11 @@ def clean(
     """Corrects a video file and says where the result is.
 
     compare puts the original on the left and the result on the right. codec is h264, hevc or prores. quality goes
-    from 0 (best) to 51 (smallest). progress is called with the number of frames done and the number there are, or None
+    from 0 (best) to 51 (smallest). protect_motion spares things that move by themselves: less smearing, but some shade
+    may stay on them. progress is called with the number of frames done and the number there are, or None
     when that is not known. Raises RuntimeError when something is wrong with the video.
     """
-    return Result(*_native.clean(input, output, compare, start, duration, codec, quality, overwrite, ffmpeg or _ffmpeg(), progress))
+    return Result(*_native.clean(input, output, compare, start, duration, codec, quality, protect_motion, overwrite, ffmpeg or _ffmpeg(), progress))
 
 
 def fix(frames):

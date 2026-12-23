@@ -61,6 +61,8 @@ pub struct Long {
     pub info: Vec<(usize, usize, Info)>,
     pub miss: Vec<[f32; 2]>,
     pub only_cuts: bool,
+    /// correct things that move on their own no more than still things on the same line: less smearing, but shade may stay on them
+    pub protect: bool,
 }
 
 impl Long {
@@ -89,6 +91,7 @@ impl Long {
             info: vec![],
             miss: vec![],
             only_cuts: false,
+            protect: false,
         })
     }
     /// the next frame, one u32 a pixel
@@ -227,6 +230,7 @@ impl Long {
                 },
                 [&a, &b],
                 self.info.iter().rev().find(|i| i.1 - i.0 >= 45).is_some_and(|i| i.2.side),
+                self.protect,
             )
             .await
         };
