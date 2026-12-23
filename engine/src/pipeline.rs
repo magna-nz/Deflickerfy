@@ -73,7 +73,7 @@ impl Work<'_> {
     }
 }
 impl Eng {
-    async fn upright(&self, x: Buf, mut r: Rhythm, table: &[[f32; 4]]) -> (Option<Recipe>, Info) {
+    async fn upright(&self, x: Buf, mut r: Rhythm, table: &[[f32; 4]], protect: bool) -> (Option<Recipe>, Info) {
         let n = r.n;
         let mut w = Work { e: self, n, o: self.g.buf(16), x, r: Recipe { n, ..Default::default() } };
         let (mut i, lamp) = self.first(&mut w, &mut r, table).await;
@@ -93,6 +93,8 @@ impl Eng {
         });
         let steady = i.agree >= 0.8 || i.route != "v2";
         i.fine = if steady { "steady" } else { "even" };
+        // where the bands are well understood, moving things are corrected well already
+        let protect = protect && i.agree < 0.8;
         i.judged = !(steady && slow <= 0.1);
         if i.judged {
             for _ in 0..2 {
@@ -111,12 +113,15 @@ impl Eng {
             }
         }
         if i.judged {
-            self.helpful(&mut w, true).await;
+            self.helpful(&mut w, !protect).await;
+        }
+        if protect {
+            self.within(&mut w).await;
         }
         (Some(w.r), i)
     }
 }
-/// get: the small copies of the stretch.  Learns from the frames as they are and flipped, and corrects them the way that shows bands best
+/// protect: correct moving things no more than still things on the same line.  get: the small copies of the stretch.  Learns from the frames as they are and flipped, and corrects them the way that shows bands best
 pub async fn study(
     e: &Eng,
     flipped: &Eng,
@@ -124,6 +129,7 @@ pub async fn study(
     mut get: impl FnMut() -> Buf,
     tables: [&[[f32; 4]]; 2],
     before: bool,
+    protect: bool,
 ) -> (Option<Recipe>, Info) {
     let up = e.rhythm(&get(), n).await;
     e.g.mark("rhythm");
@@ -136,10 +142,10 @@ pub async fn study(
     }
     if sideways(&up, &side, before) {
         drop(up);
-        let (o, i) = flipped.upright(e.flip(&get(), n), side, tables[1]).await;
+        let (o, i) = flipped.upright(e.flip(&get(), n), side, tables[1], protect).await;
         (o.map(|r| Recipe { side: true, ..r }), Info { side: true, ..i })
     } else {
         drop(side);
-        e.upright(get(), up, tables[0]).await
+        e.upright(get(), up, tables[0], protect).await
     }
 }

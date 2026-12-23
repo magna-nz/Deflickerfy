@@ -125,6 +125,15 @@ fn compares_side_by_side_and_does_a_part() {
 }
 
 #[test]
+fn protecting_moving_things_still_removes_the_bands() {
+    let d = Folder::new("protect");
+    film(&d.at("clip.mp4"), &[]);
+    fine(run(&[&d.at("clip.mp4"), &"--protect-motion"]));
+    let (was, is) = (unsteady(&frames(&d.at("clip.mp4")), W), unsteady(&frames(&d.at("clip-deflickered.mp4")), W));
+    assert!(is < was / 5., "{was:.1} before, {is:.2} after");
+}
+
+#[test]
 fn a_turned_phone_video_stays_upright() {
     let d = Folder::new("turned");
     film(&d.at("flat.mp4"), &[]);

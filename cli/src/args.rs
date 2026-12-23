@@ -16,6 +16,8 @@ Options:
       --duration <time>    do only this much
       --codec <name>       h264 (default), hevc or prores
       --quality <0-51>     lower is better and larger (default 16)
+      --protect-motion     spare things that move by themselves: less smearing,
+                           but some shade may stay on them
       --overwrite          replace the result when it exists
       --ffmpeg <file>      the ffmpeg program to use
       --json               report progress as lines of JSON
@@ -63,6 +65,7 @@ pub fn read(words: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
             }
             "--ffmpeg" => a.options.ffmpeg = Some(value()?.into()),
             "--compare" => a.options.compare = true,
+            "--protect-motion" => a.options.protect_motion = true,
             "--overwrite" => a.options.overwrite = true,
             "--json" => a.json = true,
             "-q" | "--quiet" => a.quiet = true,
@@ -94,10 +97,20 @@ mod tests {
 
     #[test]
     fn everything() {
-        let a = go("in.mp4 -o out.mov --compare --start 1:30 --duration=2.5 --codec prores --quality 20 --overwrite --json -q").unwrap();
+        let a = go(
+            "in.mp4 -o out.mov --compare --start 1:30 --duration=2.5 --codec prores --quality 20 --protect-motion --overwrite --json -q",
+        )
+        .unwrap();
         assert_eq!(a.inputs, [PathBuf::from("in.mp4")]);
         assert_eq!((a.options.start, a.options.duration, a.options.codec, a.options.quality), (90., Some(2.5), Codec::ProRes, Some(20)));
-        assert!(a.options.compare && a.options.overwrite && a.json && a.quiet && a.options.output == Some("out.mov".into()));
+        assert!(
+            a.options.protect_motion
+                && a.options.compare
+                && a.options.overwrite
+                && a.json
+                && a.quiet
+                && a.options.output == Some("out.mov".into())
+        );
     }
 
     #[test]
