@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "deflickerfy"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ctrlc",
  "deflickerfy-engine",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "deflickerfy-bridge"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "deflickerfy",
  "deflickerfy-engine",
@@ -169,7 +169,7 @@ dependencies = [
 
 [[package]]
 name = "deflickerfy-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -178,7 +178,7 @@ dependencies = [
 
 [[package]]
 name = "deflickerfy-python"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "deflickerfy",
  "deflickerfy-engine",

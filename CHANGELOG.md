@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 0.2.0
 
 - `deflickerfy web`: the same in your browser, on your own computer. Drop videos on the page, watch, compare, download.
 
