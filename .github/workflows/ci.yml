@@ -1,0 +1,74 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The job names are the required status checks on main. Renaming one means changing the ruleset too,
+# or every pull request waits for a check that never reports.
+jobs:
+  style:
+    name: format and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest }
+          - { name: Linux, os: ubuntu-latest }
+          - { name: Windows, os: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEFLICKERFY_SAMPLES: required # a missing sample is a failure here, not a skip
+    steps:
+      - uses: actions/checkout@v4
+      - name: ffmpeg, and software graphics where there is no graphics chip
+        run: |
+          case "$RUNNER_OS" in
+            macOS) brew install ffmpeg ;;
+            Linux) sudo apt-get update && sudo apt-get install -y ffmpeg mesa-vulkan-drivers ;;
+            Windows) choco install ffmpeg -y --no-progress ;;
+          esac
+          ffmpeg -version | head -1
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: samples/data
+          key: samples-${{ hashFiles('samples/SHA256SUMS') }}
+          enableCrossOsArchive: true
+      - run: samples/fetch.sh
+      - name: Engine, command and samples
+        run: cargo test --release --no-fail-fast -- --nocapture --test-threads=2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python package
+        run: |
+          python -m pip install -q "maturin>=1.9,<2"
+          python -m maturin build --release --out dist
+          python -m pip install -q dist/*.whl pytest numpy
+          cd python/tests && python -m pytest -v

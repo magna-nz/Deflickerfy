@@ -1,0 +1,121 @@
+//! What the command line says.
+use crate::{clock, Options};
+use std::{ffi::OsString, path::PathBuf};
+
+pub const HELP: &str = "\
+Removes LED flicker and rolling bands from video.
+
+Usage: deflickerfy <video>... [options]
+
+The result goes next to the original, with \"-deflickered\" added to its name.
+
+Options:
+  -o, --output <file>      where the result goes (one video only)
+      --compare            original on the left, result on the right
+      --start <time>       begin here: seconds, or minutes:seconds
+      --duration <time>    do only this much
+      --codec <name>       h264 (default), hevc or prores
+      --quality <0-51>     lower is better and larger (default 16)
+      --overwrite          replace the result when it exists
+      --ffmpeg <file>      the ffmpeg program to use
+      --json               report progress as lines of JSON
+  -q, --quiet              say nothing unless something goes wrong
+  -h, --help               show this
+  -V, --version            show the version
+";
+
+#[derive(Debug, Default)]
+pub struct Args {
+    pub inputs: Vec<PathBuf>,
+    pub options: Options,
+    pub json: bool,
+    pub quiet: bool,
+    pub help: bool,
+    pub version: bool,
+}
+
+pub fn read(words: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
+    let (mut a, mut words, mut plain) = (Args::default(), words.into_iter(), false);
+    while let Some(word) = words.next() {
+        let text = word.to_string_lossy().into_owned();
+        if plain || !text.starts_with('-') || text == "-" {
+            a.inputs.push(word.into());
+            continue;
+        }
+        let (name, joined) = match text.split_once('=') {
+            Some((n, v)) if n.starts_with("--") => (n.to_string(), Some(OsString::from(v))),
+            _ => (text, None),
+        };
+        let mut value = || joined.clone().or_else(|| words.next()).ok_or(format!("{name} needs a value"));
+        let time = |v: OsString| {
+            clock(&v.to_string_lossy()).ok_or(format!("{} is not a time: use seconds, or minutes:seconds", v.to_string_lossy()))
+        };
+        match name.as_str() {
+            "--" => plain = true,
+            "-o" | "--output" => a.options.output = Some(value()?.into()),
+            "--start" => a.options.start = time(value()?)?,
+            "--duration" => a.options.duration = Some(time(value()?)?),
+            "--codec" => a.options.codec = value()?.to_string_lossy().parse()?,
+            "--quality" => {
+                let v = value()?;
+                a.options.quality =
+                    Some(v.to_string_lossy().parse().map_err(|_| format!("{} is not a whole number", v.to_string_lossy()))?);
+            }
+            "--ffmpeg" => a.options.ffmpeg = Some(value()?.into()),
+            "--compare" => a.options.compare = true,
+            "--overwrite" => a.options.overwrite = true,
+            "--json" => a.json = true,
+            "-q" | "--quiet" => a.quiet = true,
+            "-h" | "--help" => a.help = true,
+            "-V" | "--version" => a.version = true,
+            _ => return Err(format!("there is no option {name}; see deflickerfy --help")),
+        }
+    }
+    if a.help || a.version {
+        return Ok(a);
+    }
+    if a.inputs.is_empty() {
+        return Err("which video? For example: deflickerfy clip.mp4".into());
+    }
+    if a.inputs.len() > 1 && a.options.output.is_some() {
+        return Err("--output works with one video at a time".into());
+    }
+    Ok(a)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Codec;
+
+    fn go(s: &str) -> Result<Args, String> {
+        read(s.split_whitespace().map(OsString::from))
+    }
+
+    #[test]
+    fn everything() {
+        let a = go("in.mp4 -o out.mov --compare --start 1:30 --duration=2.5 --codec prores --quality 20 --overwrite --json -q").unwrap();
+        assert_eq!(a.inputs, [PathBuf::from("in.mp4")]);
+        assert_eq!((a.options.start, a.options.duration, a.options.codec, a.options.quality), (90., Some(2.5), Codec::ProRes, Some(20)));
+        assert!(a.options.compare && a.options.overwrite && a.json && a.quiet && a.options.output == Some("out.mov".into()));
+    }
+
+    #[test]
+    fn several_videos() {
+        assert_eq!(go("a.mp4 b.mp4").unwrap().inputs.len(), 2);
+        assert!(go("a.mp4 b.mp4 -o c.mp4").is_err());
+    }
+
+    #[test]
+    fn names_that_look_like_options() {
+        assert_eq!(go("-- -odd.mp4").unwrap().inputs, [PathBuf::from("-odd.mp4")]);
+    }
+
+    #[test]
+    fn mistakes() {
+        for s in ["", "a.mp4 --fast", "a.mp4 --start", "a.mp4 --start soon", "a.mp4 --codec av1", "a.mp4 --quality good"] {
+            assert!(go(s).is_err(), "{s:?}");
+        }
+        assert!(go("--help").unwrap().help && go("-V").unwrap().version);
+    }
+}

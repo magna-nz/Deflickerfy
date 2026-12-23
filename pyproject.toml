@@ -1,0 +1,45 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "deflickerfy"
+description = "Removes LED flicker and rolling bands from video"
+readme = "docs/pypi-readme.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Daniel Anderson" }]
+keywords = ["video", "flicker", "deflicker", "led", "banding", "rolling-shutter", "ffmpeg"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: GPU",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Multimedia :: Video",
+]
+dependencies = ["imageio-ffmpeg>=0.5"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+numpy = ["numpy"]
+test = ["pytest", "numpy"]
+
+[project.scripts]
+deflickerfy = "deflickerfy.__main__:main"
+
+[project.urls]
+Documentation = "https://magna-nz.github.io/Deflickerfy/"
+Source = "https://github.com/magna-nz/Deflickerfy"
+Changelog = "https://github.com/magna-nz/Deflickerfy/blob/main/CHANGELOG.md"
+
+[tool.maturin]
+manifest-path = "python/Cargo.toml"
+python-source = "python"
+module-name = "deflickerfy._native"
+strip = true
