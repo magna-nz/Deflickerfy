@@ -149,7 +149,8 @@ fn expand(s: &str) -> String {
 }
 
 impl Gpu {
-    pub async fn new() -> Result<Self, String> {
+    /// need: the largest piece of graphics memory that will be used at once, in bytes
+    pub async fn new(need: u64) -> Result<Self, String> {
         let inst = wgpu::Instance::default();
         let ad = inst
             .request_adapter(&wgpu::RequestAdapterOptions {
@@ -159,6 +160,15 @@ impl Gpu {
             .await
             .map_err(|e| format!("no usable graphics chip was found ({e})"))?;
         let have = ad.limits();
+        let most = have.max_storage_buffer_binding_size.min(have.max_buffer_size);
+        if most < need {
+            return Err(format!(
+                "the graphics chip ({}) cannot handle a video of this size: {} MB of memory in one piece are needed, and it allows {} MB",
+                ad.get_info().name,
+                need >> 20,
+                most >> 20
+            ));
+        }
         let lim = wgpu::Limits {
             max_buffer_size: have.max_buffer_size,
             max_storage_buffer_binding_size: have.max_storage_buffer_binding_size,

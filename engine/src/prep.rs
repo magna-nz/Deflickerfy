@@ -71,7 +71,9 @@ const COPY: K = K("copy", "A:ru B:wu", "n", "if (i < p.n) { B[i] = A[i]; }");
 
 impl Eng {
     pub async fn new(d: Dim) -> Result<Self, String> {
-        let g = Gpu::new().await?;
+        // the notes on a stretch of small copies, or the full-size neighbours that very dark bands are filled from
+        let need = (320 << 20).max(SPAN * d.fw * d.fh * 4) as u64;
+        let g = Gpu::new(need).await?;
         let flow = Flow::new(&g, d.w, d.h);
         Ok(Self { g: g.into(), d, flow })
     }
