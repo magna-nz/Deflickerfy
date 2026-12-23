@@ -1,4 +1,5 @@
 //! The engine for the Mac app: a few C functions, declared in ../bridge.h.  One engine belongs to one thread at a time.
+use deflickerfy::{hdr::ToStandard, Light};
 use deflickerfy_engine::Long;
 use pollster::block_on;
 use std::{ffi::c_void, slice};
@@ -96,4 +97,31 @@ pub unsafe extern "C" fn df_make(e: *mut Engine, i: usize, get: Get, context: *m
     }
     let colour = |v: &u32| v & 0xff_ffff;
     !was.iter().map(colour).eq(made.iter().map(colour))
+}
+
+/// for HDR video; pq: the PQ kind, not HLG
+#[no_mangle]
+pub extern "C" fn df_hdr_new(pq: bool) -> *mut ToStandard {
+    Box::into_raw(Box::new(ToStandard::new(if pq { Light::Pq } else { Light::Hlg })))
+}
+/// # Safety
+/// t must come from df_hdr_new and must not be used afterwards.
+#[no_mangle]
+pub unsafe extern "C" fn df_hdr_free(t: *mut ToStandard) {
+    drop(Box::from_raw(t));
+}
+/// # Safety
+/// t must come from df_hdr_new; both frames must be w x h, the first with 8 bytes a pixel, the second with 4.
+#[no_mangle]
+pub unsafe extern "C" fn df_hdr_frame(t: *const ToStandard, wide: *const u8, gap: usize, out: *mut u8, stride: usize, w: usize, h: usize) {
+    let mut row = Vec::with_capacity(6 * w);
+    for y in 0..h {
+        row.clear();
+        for p in slice::from_raw_parts(wide.add(y * gap), 8 * w).chunks(8) {
+            row.extend(&p[..6]);
+        }
+        for (o, c) in slice::from_raw_parts_mut(out.add(y * stride), 4 * w).chunks_mut(4).zip((*t).frame(&row).chunks(3)) {
+            o.copy_from_slice(&[c[2], c[1], c[0], 255]);
+        }
+    }
 }

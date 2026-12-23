@@ -150,6 +150,7 @@ dependencies = [
 name = "deflickerfy-bridge"
 version = "0.1.0"
 dependencies = [
+ "deflickerfy",
  "deflickerfy-engine",
  "pollster",
 ]

@@ -1,7 +1,7 @@
 //! Removes LED flicker and rolling bands from video files.  ffmpeg reads and writes the files, [`deflickerfy_engine`] does the work.
 mod args;
 pub mod command;
-mod hdr;
+pub mod hdr;
 mod probe;
 pub use probe::{clock, probe, Light, Video};
 

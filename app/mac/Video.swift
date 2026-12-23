@@ -23,6 +23,8 @@ struct Film {
     let rate: Double
     let bits: Double
     let turn: CGAffineTransform
+    /// nil for ordinary video; otherwise whether it is PQ, not HLG
+    let hdr: Bool?
     /// even numbers, because most formats need them
     let width: Int
     let height: Int
@@ -43,6 +45,10 @@ struct Film {
         let (size, t, r, b) = try await v.load(.naturalSize, .preferredTransform, .nominalFrameRate, .estimatedDataRate)
         seconds = try await asset.load(.duration).seconds
         turn = t
+        let kind = try await v.load(.formatDescriptions).first
+        let light = kind.flatMap { CMFormatDescriptionGetExtension($0, extensionKey: kCMFormatDescriptionExtension_TransferFunction) } as? String
+        let pq = kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ as String, hlg = kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG as String
+        hdr = light == pq ? true : light == hlg ? false : nil
         rate = r > 0 ? Double(r) : 30
         bits = Double(b)
         width = Int(size.width) & ~1
@@ -57,9 +63,13 @@ struct Film {
 private final class Source {
     private let reader: AVAssetReader
     private let out: AVAssetReaderTrackOutput
+    private let hdr: OpaquePointer?
+    private let pool: CVPixelBufferPool
     init(_ film: Film, _ part: CMTimeRange?) throws {
+        hdr = film.hdr.map { df_hdr_new($0) }
+        pool = frames(film)
         reader = try AVAssetReader(asset: film.asset)
-        out = AVAssetReaderTrackOutput(track: film.video, outputSettings: [
+        out = AVAssetReaderTrackOutput(track: film.video, outputSettings: hdr != nil ? [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_64RGBALE] : [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
             AVVideoColorPropertiesKey: colours,
         ])
@@ -70,12 +80,27 @@ private final class Source {
     }
     func next() throws -> (CVPixelBuffer, CMTime)? {
         while let s = out.copyNextSampleBuffer() {
-            if let b = CMSampleBufferGetImageBuffer(s) { return (b, CMSampleBufferGetPresentationTimeStamp(s)) }
+            if let b = CMSampleBufferGetImageBuffer(s) { return (try ordinary(b), CMSampleBufferGetPresentationTimeStamp(s)) }
         }
         if reader.status == .failed { throw reader.error ?? Trouble("The video could not be read to the end.") }
         return nil
     }
-    deinit { reader.cancelReading() }
+    /// HDR frames are made ordinary the way the command does it, because macOS would make them too dark
+    private func ordinary(_ b: CVPixelBuffer) throws -> CVPixelBuffer {
+        guard let hdr else { return b }
+        let o = try frame(pool)
+        CVPixelBufferLockBaseAddress(b, .readOnly)
+        CVPixelBufferLockBaseAddress(o, [])
+        df_hdr_frame(hdr, CVPixelBufferGetBaseAddress(b)!.assumingMemoryBound(to: UInt8.self), CVPixelBufferGetBytesPerRow(b),
+                     CVPixelBufferGetBaseAddress(o)!.assumingMemoryBound(to: UInt8.self), CVPixelBufferGetBytesPerRow(o), CVPixelBufferGetWidth(o), CVPixelBufferGetHeight(o))
+        CVPixelBufferUnlockBaseAddress(o, [])
+        CVPixelBufferUnlockBaseAddress(b, .readOnly)
+        return o
+    }
+    deinit {
+        reader.cancelReading()
+        if let hdr { df_hdr_free(hdr) }
+    }
 }
 
 private let colours = [
@@ -83,6 +108,23 @@ private let colours = [
     AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
     AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
 ]
+
+/// room for frames, used again and again
+private func frames(_ film: Film) -> CVPixelBufferPool {
+    var pool: CVPixelBufferPool?
+    CVPixelBufferPoolCreate(nil, nil, [
+        kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey: film.width, kCVPixelBufferHeightKey: film.height,
+        kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary,
+    ] as CFDictionary, &pool)
+    return pool!
+}
+private func frame(_ pool: CVPixelBufferPool) throws -> CVPixelBuffer {
+    var b: CVPixelBuffer?
+    CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b)
+    guard let b else { throw Trouble("There is not enough memory.") }
+    for (k, v) in colourTags { CVBufferSetAttachment(b, k, v, .shouldPropagate) }
+    return b
+}
 
 private final class Held {
     var frames: [(CVPixelBuffer, CMTime)] = []
@@ -102,11 +144,7 @@ func correct(_ film: Film, part: CMTimeRange? = nil, protect: Bool, each: (CVPix
     let ahead = try Source(film, part)
     let held = Held()
     held.source = try Source(film, part)
-    var pool: CVPixelBufferPool?
-    CVPixelBufferPoolCreate(nil, nil, [
-        kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey: film.width, kCVPixelBufferHeightKey: film.height,
-        kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary,
-    ] as CFDictionary, &pool)
+    let pool = frames(film)
     var count = Count(), seen = 0, ended = false
 
     let get: DfGet = { context, frame, stride in
@@ -144,10 +182,7 @@ func correct(_ film: Film, part: CMTimeRange? = nil, protect: Bool, each: (CVPix
         repeat {
             while count.frames < min(df_ready(engine), seen) {
                 try autoreleasepool {
-                    var made: CVPixelBuffer?
-                    CVPixelBufferPoolCreatePixelBuffer(nil, pool!, &made)
-                    guard let made else { throw Trouble("There is not enough memory.") }
-                    for (k, v) in colourTags { CVBufferSetAttachment(made, k, v, .shouldPropagate) }
+                    let made = try frame(pool)
                     CVPixelBufferLockBaseAddress(made, [])
                     let changed = df_make(engine, count.frames, get, Unmanaged.passUnretained(held).toOpaque(),
                                           CVPixelBufferGetBaseAddress(made)!.assumingMemoryBound(to: UInt8.self), CVPixelBufferGetBytesPerRow(made))

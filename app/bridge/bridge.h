@@ -20,3 +20,10 @@ size_t df_ready(const DfEngine *_Nonnull);
 bool df_step(DfEngine *_Nonnull);
 /// makes one frame, in order; asks for originals at most 8 before or after it. True when something was changed
 bool df_make(DfEngine *_Nonnull, size_t frame, DfGet _Nonnull, void *_Nullable context, uint8_t *_Nonnull out, size_t stride);
+
+/// turns HDR frames into ordinary ones; pq: the PQ kind, not HLG
+typedef struct DfHdr DfHdr;
+DfHdr *_Nonnull df_hdr_new(bool pq);
+void df_hdr_free(DfHdr *_Nonnull);
+/// from red, green, blue, unused with 16 bits each to blue, green, red, unused with 8
+void df_hdr_frame(const DfHdr *_Nonnull, const uint8_t *_Nonnull wide, size_t gap, uint8_t *_Nonnull out, size_t stride, size_t width, size_t height);

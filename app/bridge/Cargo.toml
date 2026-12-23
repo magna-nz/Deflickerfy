@@ -13,5 +13,6 @@ name = "deflickerfy_bridge"
 crate-type = ["staticlib"]
 
 [dependencies]
+deflickerfy = { path = "../../cli" }
 deflickerfy-engine = { path = "../../engine" }
 pollster = "0.4"

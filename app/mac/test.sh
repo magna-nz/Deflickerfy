@@ -24,6 +24,14 @@ run "$tmp/turned.mov" "$tmp/out.mov" prores --protect
 [ "$(about "$tmp/out.mov" a:0 codec_name)" = aac ] || fail "the sound is gone"
 ffprobe -v error -show_streams "$tmp/out.mov" | grep -q "rotation=90" || fail "it is not upright any more"
 
+# HDR: ordinary white (75% of the HLG signal) must come out nearly white, not grey
+ffmpeg -v error -f lavfi -i "color=gray:s=320x180:r=25:d=0.4,format=yuv420p10le,geq=lum=721:cb=512:cr=512,setparams=range=tv:colorspace=bt2020nc:color_primaries=bt2020:color_trc=arib-std-b67" \
+  -c:v libx265 -x265-params log-level=error -tag:v hvc1 "$tmp/hdr.mov"
+run "$tmp/hdr.mov" "$tmp/plain.mov"
+level=$(ffmpeg -v error -i "$tmp/plain.mov" -frames:v 1 -vf scale=1:1 -pix_fmt gray -f rawvideo - | od -An -tu1 | tr -d ' ')
+echo "hdr: white is $level of 255"
+[ "$level" -gt 225 ] || fail "HDR video came out too dark"
+
 echo no > "$tmp/notes.mp4"
 if run "$tmp/notes.mp4" "$tmp/x.mp4" 2> "$tmp/said"; then fail "a text file was taken for a video"; fi
 grep -q "could not be opened" "$tmp/said" || fail "it does not say what is wrong"
