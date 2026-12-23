@@ -5,7 +5,7 @@
 First version.
 
 - Removes rolling bands (across or upright) and pulsing from video of any length and size.
-- A command for macOS, Windows and Linux, and a Python package.
+- A Mac app, a command for macOS, Windows and Linux, and a Python package.
 - Side-by-side comparison, trying a part of a video, h264, hevc and ProRes output.
 - `--protect-motion`, for things that move by themselves and come out smeared.
 - iPhone HDR and rotated video, uneven frame times, sound copied as it is.

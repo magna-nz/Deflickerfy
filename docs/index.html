@@ -23,7 +23,7 @@
 </header>
 <div class="layout">
 <nav class="sidebar" aria-label="Sections">
-<div class="nav-group"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#install">Install</a></li><li><a href="#use">Use it</a></li><li><a href="#options">Options</a></li><li><a href="#python">Python</a></li><li><a href="#video-kinds">Kinds of video</a></li><li><a href="#limits">What it cannot do</a></li><li><a href="#results">How good, how fast</a></li><li><a href="#samples">Sample videos</a></li><li><a href="#faq">Questions</a></li></ul></div>
+<div class="nav-group"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#mac-app">The Mac app</a></li><li><a href="#install">Install the command</a></li><li><a href="#use">Use it</a></li><li><a href="#options">Options</a></li><li><a href="#python">Python</a></li><li><a href="#video-kinds">Kinds of video</a></li><li><a href="#limits">What it cannot do</a></li><li><a href="#results">How good, how fast</a></li><li><a href="#samples">Sample videos</a></li><li><a href="#faq">Questions</a></li></ul></div>
 <div class="nav-group"><ul><li><a href="how-it-works.html">How it works &rarr;</a></li></ul></div>
 </nav>
 <div class="main" id="main">
@@ -39,7 +39,17 @@
 </div>
 <div class="row row-wide">
 <div class="prose" style="max-width:86ch">
-<h3>More examples</h3><figure class="shot"><img src="grow-light.gif" alt="Plants under a pink grow light with dark upright bands, and the same scene without the bands"><figcaption>A phone filming under an LED grow light: hard, slow bands and a moving camera. Look closely and you will find traces; this is about as difficult as it gets.</figcaption></figure><figure class="shot"><img src="pan.gif" alt="A cafe with soft bands, and the same cafe without them"><figcaption>A camera drifting over a cafe. The flicker in this one is simulated, so that the result can be measured against the truth.</figcaption></figure>
+<h3>More examples</h3><figure class="shot"><img src="grow-light.gif" alt="Plants under a pink grow light with dark upright bands, and the same scene without the bands"><figcaption>A phone filming under an LED grow light: hard, slow bands and a moving camera. This is about as difficult as it gets: most of the bands go, but in some frames shade stays behind.</figcaption></figure><figure class="shot"><img src="pan.gif" alt="A cafe with soft bands, and the same cafe without them"><figcaption>A camera drifting over a cafe. The flicker in this one is simulated, so that the result can be measured against the truth.</figcaption></figure>
+</div>
+</div>
+</section>
+<section class="section" id="mac-app">
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<div class="eyebrow">Get started</div>
+<h2>The Mac app <a class="anchor" href="#mac-app" aria-label="Link to this section">#</a></h2>
+<p class="lede">Drop a video in, look at before and after, save the result.</p>
+<p>Download <a href="https://github.com/magna-nz/Deflickerfy/releases/latest/download/Deflickerfy.dmg">Deflickerfy.dmg</a>, open it and drag Deflickerfy to Applications. It needs macOS 13 or newer and nothing else.</p><h3>Opening it the first time</h3><p>The app is free and has no certificate from Apple, so macOS blocks it once. Open it, close the warning, then go to <strong>System Settings &rarr; Privacy &amp; Security</strong>, scroll down and choose <strong>Open Anyway</strong>.</p><h3>Using it</h3><ol><li>Drop a video on the window.</li><li>The first three seconds are corrected and play in a loop. Drag the line to compare. <em>Preview from</em> tries another part.</li><li>Choose <strong>Save</strong>. Nothing happens to the original.</li></ol><p>The app reads what macOS reads: .mov and .mp4. For other files use the command below.</p>
 </div>
 </div>
 </section>
@@ -47,7 +57,7 @@
 <div class="row">
 <div class="prose">
 <div class="eyebrow">Get started</div>
-<h2>Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
+<h2>Install the command <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
 <p class="lede">A single program for macOS, Windows and Linux, or a Python package.</p>
 <h3>1. Get ffmpeg</h3><p>Deflickerfy uses ffmpeg to read and write video files. If <code>ffmpeg -version</code> says something, you have it. The Python package brings its own.</p>
 </div>

@@ -22,10 +22,16 @@
   <br /><br />
   <img src="docs/grow-light.gif" alt="Plants under a pink grow light with dark upright bands, and the same scene without the bands" width="560" />
   <br />
-  <sub>Hallway and grow light: real flicker. Cafe: simulated on a real photo. <a href="samples/README.md">Credits</a>.</sub>
+  <sub>Hallway and grow light: real flicker. Hard, slow bands like the grow light's do not go away completely. Cafe: simulated on a real photo. <a href="samples/README.md">Credits</a>.</sub>
 </div>
 
 ## Install
+
+### Mac app
+
+Download [Deflickerfy.dmg](https://github.com/magna-nz/Deflickerfy/releases/latest/download/Deflickerfy.dmg), drag it to Applications, and drop a video on it. The first time, macOS blocks it because it has no certificate from Apple: allow it in **System Settings → Privacy & Security → Open Anyway**.
+
+### Command
 
 You need [ffmpeg](https://ffmpeg.org) (macOS: `brew install ffmpeg`, Windows: `winget install ffmpeg`, Linux: your package manager).
 

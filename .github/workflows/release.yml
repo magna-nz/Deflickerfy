@@ -107,6 +107,12 @@ jobs:
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             python -m maturin build --release --locked --out wheels --target "$target"
           done
+      - name: App
+        run: |
+          app/mac/build.sh
+          cp dist/Deflickerfy.dmg out/
+          brew install ffmpeg && samples/fetch.sh
+          app/mac/test.sh
       - uses: actions/upload-artifact@v4
         with:
           name: program-macos
