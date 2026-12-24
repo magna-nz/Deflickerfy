@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- `--only 0:05-0:12,1:30-1:45` corrects just these parts, for flicker that belongs in the video. The page has it as *Some parts*, Python as `only=[(5, 12), (90, 105)]`.
+- The page on touch screens: the crosses on the small pictures were drawn far too large.
+
 ## 1.0.1
 
 - On PyPI: `pip install deflickerfy`.

@@ -125,6 +125,20 @@ fn a_video_goes_in_and_comes_out_corrected() {
 }
 
 #[test]
+fn only_the_chosen_parts() {
+    let site = Site::new("parts");
+    let id = id(&site.post("/api/videos?name=a.mp4", &site.film()));
+    for wrong in ["5", "9-3", "a-b", "[]"] {
+        let (h, b) = site.ask(&format!("POST /api/videos/{id}/clean?only={wrong} HTTP/1.1\r\nX-Deflickerfy: 1"), &[]);
+        assert!(h.starts_with("HTTP/1.1 400") && String::from_utf8_lossy(&b).contains("is not a part of a video"), "{wrong}: {h}");
+    }
+    site.post(&format!("/api/videos/{id}/clean?only=0.000-0.200,0.720-"), &[]);
+    let said = site.until(&id, "done");
+    assert!(said.contains("\"done\":24") && said.contains("\"changed\":11"), "{said}");
+    assert!(said.contains("\"only\":[[0.000,0.200],[0.720,null]]"), "the page shows them again after a reload: {said}");
+}
+
+#[test]
 fn only_the_page_itself_may_ask() {
     let site = Site::new("closed");
     let no = |head: &str| {

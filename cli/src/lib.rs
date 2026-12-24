@@ -4,7 +4,7 @@ pub mod command;
 pub mod hdr;
 mod probe;
 mod web;
-pub use probe::{clock, probe, Light, Video};
+pub use probe::{clock, probe, times, Light, Video};
 
 use deflickerfy_engine::{pack, unpack, Long, SIDES};
 use std::{
@@ -48,6 +48,9 @@ pub struct Options {
     pub start: f64,
     /// stop after this many seconds
     pub duration: Option<f64>,
+    /// correct only these parts, from and to in seconds of the whole video; everything when empty.  Each part is studied
+    /// by itself, so flicker that is left in has no influence on them.
+    pub only: Vec<(f64, f64)>,
     pub codec: Codec,
     /// lower is better and larger: 0 to 51
     pub quality: Option<u32>,
@@ -233,6 +236,28 @@ impl Drop for Writer {
     }
 }
 
+/// With fewer frames than this there is nothing to learn from.
+const LEAST: usize = 4;
+
+/// The frames to correct, from and up to, in order and apart from each other.  Frame 0 is the one at `start`.
+fn spans(only: &[(f64, f64)], start: f64, fps: f64) -> Vec<(usize, usize)> {
+    if only.is_empty() {
+        return vec![(0, usize::MAX)];
+    }
+    // too large a number becomes the largest there is, which is as good as the end
+    let frame = |s: f64| ((s - start) * fps).round().max(0.) as usize;
+    let mut v: Vec<_> = only.iter().filter(|p| p.1 > start).map(|p| (frame(p.0), frame(p.1).max(frame(p.0) + 1))).collect();
+    v.sort_unstable();
+    let mut o: Vec<(usize, usize)> = vec![];
+    for (a, b) in v {
+        match o.last_mut() {
+            Some(l) if a <= l.1 => l.1 = l.1.max(b),
+            _ => o.push((a, b)),
+        }
+    }
+    o
+}
+
 /// original on the left, result on the right, a thin line between them if wanted
 fn beside(a: &[u8], b: &[u8], w: usize, line: bool) -> Vec<u8> {
     let row = 3 * w;
@@ -287,6 +312,9 @@ fn clean_seen(input: &Path, o: &Options, mut progress: impl FnMut(Step) -> bool)
     if !(o.start >= 0. && o.start.is_finite()) || o.duration.is_some_and(|d| !(d > 0. && d.is_finite())) {
         return Err("the start must be 0 or later, and the duration more than 0".into());
     }
+    if o.only.iter().any(|&(a, b)| !(a >= 0. && a.is_finite() && b > a)) {
+        return Err("a part to correct must start at 0 or later and end after it starts".into());
+    }
     if o.quality.is_some_and(|q| q > 51) {
         return Err("quality goes from 0 (best) to 51 (smallest file)".into());
     }
@@ -313,74 +341,123 @@ fn clean_seen(input: &Path, o: &Options, mut progress: impl FnMut(Step) -> bool)
     let partial = output.with_extension(format!("partial.{ending}"));
     let left = v.seconds.map(|s| (s - o.start).max(0.)).map(|s| o.duration.map_or(s, |d| d.min(s))).or(o.duration);
     let total = left.map(|s| (s * v.fps()).round() as usize);
+    if spans(&o.only, 0., v.fps()).iter().any(|s| s.1 - s.0 < LEAST) {
+        return Err(format!(
+            "a part to correct needs at least {LEAST} frames; that is {:.2} seconds in this video",
+            LEAST as f64 / v.fps()
+        ));
+    }
+    let spans = spans(&o.only, o.start, v.fps());
+    let nothing = "none of the times to correct are in this video, or in the part of it that was asked for";
+    if spans.first().is_none_or(|s| total.is_some_and(|t| t > 0 && s.0 >= t)) {
+        return Err(nothing.into());
+    }
     let mut unfinished = Unfinished(Some(partial.clone()));
 
     // the file is read twice: once ahead, to learn how the light behaves, and once behind, to correct the frames
     let mut ahead = Reader::new(&ffmpeg, input, &v, o)?;
     let mut behind = Reader::new(&ffmpeg, input, &v, o)?;
     let mut writer = Writer::new(&ffmpeg, input, &partial, &v, o, None)?;
-    let (frames, changed, cuts) = pollster::block_on(async {
-        let mut l = Long::new(v.w, v.h).await?;
-        l.protect = o.protect_motion;
-        let (mut seen, mut done, mut changed, mut ended) = (0, 0, 0, false);
-        let mut held: VecDeque<Vec<u8>> = VecDeque::new(); // frames from `first` on
-        let mut first = 0;
-        while !ended {
-            match ahead.next() {
-                Some(f) => {
-                    l.look(&pack(&f)).await;
-                    seen += 1;
+    let (mut frames, mut changed, mut cuts, mut reached) = (0, 0, vec![], false);
+    // false when ffmpeg takes no more; it says why when it is asked to finish
+    let mut put = |was: &[u8], is: &[u8]| {
+        let both = o.compare.then(|| beside(was, is, v.w, true));
+        if !writer.write(both.as_deref().unwrap_or(is)) {
+            return Ok(false);
+        }
+        frames += 1;
+        changed += (is != was) as usize;
+        if progress(Step { done: frames, total: total.map(|t| t.max(frames)), was, is }) {
+            Ok(true)
+        } else {
+            Err("stopped".to_string())
+        }
+    };
+    let again = || "the video could not be read a second time".to_string();
+    pollster::block_on(async {
+        let (mut at, mut over) = (0, false);
+        for &(from, to) in &spans {
+            while at < from {
+                if ahead.next().is_none() {
+                    return Ok(());
                 }
-                None => {
-                    l.end().await;
-                    ended = true;
+                let f = behind.next().ok_or_else(again)?;
+                if !put(&f, &f)? {
+                    return Ok(());
+                }
+                at += 1;
+            }
+            let mut l = Long::new(v.w, v.h).await?;
+            l.protect = o.protect_motion;
+            let (mut seen, mut done, mut ended) = (0, 0, false);
+            let mut held: VecDeque<Vec<u8>> = VecDeque::new(); // frames from `first` on, counted from the start of this part
+            let mut first = 0;
+            while !ended {
+                let next = if seen < to - from { ahead.next() } else { None };
+                match next {
+                    Some(f) => {
+                        l.look(&pack(&f)).await;
+                        seen += 1;
+                    }
+                    None => {
+                        l.end().await;
+                        (ended, over) = (true, seen < to - from);
+                    }
+                }
+                loop {
+                    while done < l.ready().min(seen) {
+                        let mut short = false;
+                        let made = l
+                            .make(done, |i| {
+                                while first + held.len() <= i {
+                                    let Some(f) = behind.next() else {
+                                        short = true;
+                                        break;
+                                    };
+                                    held.push_back(f);
+                                }
+                                held.get(i - first).or(held.back()).map(|f| pack(f)).unwrap_or_default()
+                            })
+                            .await;
+                        if short {
+                            return Err(again());
+                        }
+                        let mut f = Vec::with_capacity(3 * made.len());
+                        unpack(&made, &mut f);
+                        if !put(&held[done - first], &f)? {
+                            return Ok(());
+                        }
+                        done += 1;
+                        while first + 9 < done {
+                            held.pop_front();
+                            first += 1;
+                        }
+                    }
+                    if !l.step().await {
+                        break;
+                    }
                 }
             }
-            loop {
-                while done < l.ready().min(seen) {
-                    let mut short = false;
-                    let made = l
-                        .make(done, |i| {
-                            while first + held.len() <= i {
-                                let Some(f) = behind.next() else {
-                                    short = true;
-                                    break;
-                                };
-                                held.push_back(f);
-                            }
-                            held.get(i - first).or(held.back()).map(|f| pack(f)).unwrap_or_default()
-                        })
-                        .await;
-                    if short {
-                        return Err("the video could not be read a second time".to_string());
-                    }
-                    let mut f = Vec::with_capacity(3 * made.len());
-                    unpack(&made, &mut f);
-                    let was = &held[done - first];
-                    changed += (f != *was) as usize;
-                    let both = o.compare.then(|| beside(was, &f, v.w, true));
-                    if !writer.write(both.as_ref().unwrap_or(&f)) {
-                        return Ok((done, changed, vec![])); // ffmpeg says why when it is asked to finish
-                    }
-                    done += 1;
-                    if !progress(Step { done, total: total.map(|t| t.max(done)), was, is: &f }) {
-                        return Err("stopped".into());
-                    }
-                    while first + 9 < done {
-                        held.pop_front();
-                        first += 1;
-                    }
-                }
-                if !l.step().await {
-                    break;
-                }
+            reached |= seen > 0;
+            cuts.extend(l.cuts().iter().map(|c| from + c));
+            at += seen;
+            if over {
+                return Ok(());
             }
         }
-        Ok((done, changed, l.cuts().to_vec()))
+        while let Some(f) = behind.next() {
+            if !put(&f, &f)? {
+                break;
+            }
+        }
+        Ok(())
     })?;
     writer.finish()?;
     if frames == 0 {
         return Err("there are no frames in that part of the video".into());
+    }
+    if !reached {
+        return Err(nothing.into());
     }
     std::fs::rename(&partial, &output).map_err(|e| format!("{} could not be written ({e})", output.display()))?;
     unfinished.0 = None;
@@ -404,6 +481,17 @@ mod tests {
         let o = beside(&a, &b, 4, true);
         assert_eq!(o.len(), 48);
         assert_eq!(o[..24], [vec![1; 6], vec![255; 6], vec![2; 12]].concat());
+    }
+
+    #[test]
+    fn frames_to_correct() {
+        let end = usize::MAX;
+        assert_eq!(spans(&[], 3., 25.), [(0, end)]);
+        assert_eq!(spans(&[(4., 5.), (1., 2.)], 0., 25.), [(25, 50), (100, 125)]);
+        assert_eq!(spans(&[(1., 3.), (2., 4.), (4., 5.)], 0., 25.), [(25, 125)], "parts that touch become one");
+        assert_eq!(spans(&[(1., 2.), (3., f64::INFINITY)], 1.4, 25.), [(0, 15), (40, end)], "times are those of the whole video");
+        assert_eq!(spans(&[(1., 2.)], 2., 25.), []);
+        assert_eq!(spans(&[(1., 1.001)], 0., 25.), [(25, 26)], "at least one frame");
     }
 
     #[test]

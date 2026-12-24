@@ -114,6 +114,21 @@ pub fn clock(s: &str) -> Option<f64> {
     (1..=3).contains(&v.len()).then(|| v.iter().fold(0., |a, b| a * 60. + b))
 }
 
+/// "0:05-0:12, 1:30-1:45" in seconds.  Square brackets around it are fine; "1:30-" goes on to the end, which is infinity here.
+pub fn times(s: &str) -> Result<Vec<(f64, f64)>, String> {
+    let one = |p: &str| {
+        let (a, b) = p.split_once('-')?;
+        let (a, b) = (clock(a)?, if b.trim().is_empty() { f64::INFINITY } else { clock(b)? });
+        (a < b).then_some((a, b))
+    };
+    let s = s.trim();
+    let s = s.strip_prefix('[').and_then(|s| s.strip_suffix(']')).unwrap_or(s);
+    s.split(',')
+        .map(|p| p.trim().trim_matches(['"', '\'']))
+        .map(|p| one(p).ok_or(format!("{p:?} is not a part of a video: write from-to, for example 0:05-0:12")))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,8 +166,20 @@ mod tests {
     }
 
     #[test]
-    fn times() {
+    fn a_time() {
         assert_eq!((clock("12.5"), clock("1:30"), clock("01:02:03.5")), (Some(12.5), Some(90.), Some(3723.5)));
         assert_eq!((clock("soon"), clock("-3"), clock("1:2:3:4"), clock("")), (None, None, None, None));
+    }
+
+    #[test]
+    fn parts_of_a_video() {
+        let to_the_end = f64::INFINITY;
+        assert_eq!(times("0:05-0:12,1:30-1:45"), Ok(vec![(5., 12.), (90., 105.)]));
+        assert_eq!(times("[0:05-0:12, 90-]"), Ok(vec![(5., 12.), (90., to_the_end)]));
+        assert_eq!(times("[\"0-2.5\", '01:00:00-01:00:01']"), Ok(vec![(0., 2.5), (3600., 3601.)]));
+        for s in ["", "[]", "5", "5-5", "12-5", "-5", "a-b", "1-2,", "1-2-3", "[1-2"] {
+            assert!(times(s).is_err(), "{s:?}");
+        }
+        assert!(times("1-2, 9-8").unwrap_err().contains("\"9-8\""));
     }
 }

@@ -7,7 +7,7 @@ use std::{ffi::OsString, path::PathBuf};
 type Done = (PathBuf, usize, usize, Vec<usize>);
 
 #[pyfunction]
-#[pyo3(signature = (input, output, compare, start, duration, codec, quality, protect_motion, overwrite, ffmpeg, progress))]
+#[pyo3(signature = (input, output, compare, start, duration, only, codec, quality, protect_motion, overwrite, ffmpeg, progress))]
 #[allow(clippy::too_many_arguments)]
 fn clean(
     py: Python<'_>,
@@ -16,6 +16,7 @@ fn clean(
     compare: bool,
     start: f64,
     duration: Option<f64>,
+    only: Vec<(f64, Option<f64>)>,
     codec: &str,
     quality: Option<u32>,
     protect_motion: bool,
@@ -24,7 +25,8 @@ fn clean(
     progress: Option<Py<PyAny>>,
 ) -> PyResult<Done> {
     let codec = codec.parse().map_err(PyRuntimeError::new_err)?;
-    let o = Options { output, compare, start, duration, codec, quality, protect_motion, overwrite, ffmpeg };
+    let only = only.into_iter().map(|(a, b)| (a, b.unwrap_or(f64::INFINITY))).collect();
+    let o = Options { output, compare, start, duration, only, codec, quality, protect_motion, overwrite, ffmpeg };
     let mut trouble = None;
     let done = py.detach(|| {
         deflickerfy::clean_until(&input, &o, |n, total| {

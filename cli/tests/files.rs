@@ -51,6 +51,10 @@ fn banded() -> Vec<u8> {
 
 /// a test video with sound; more: extra words for ffmpeg
 fn film(to: &Path, more: &[&str]) {
+    shoot(to, &banded(), more)
+}
+
+fn shoot(to: &Path, picture: &[u8], more: &[&str]) {
     let mut run = Command::new(find_ffmpeg(None).unwrap())
         .args(["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "320x180", "-r", "25", "-i", "-"])
         .args(["-f", "lavfi", "-i", "sine=frequency=440:duration=0.96", "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-pix_fmt", "yuv420p"])
@@ -59,7 +63,7 @@ fn film(to: &Path, more: &[&str]) {
         .stdin(Stdio::piped())
         .spawn()
         .unwrap();
-    run.stdin.take().unwrap().write_all(&banded()).unwrap();
+    run.stdin.take().unwrap().write_all(picture).unwrap();
     assert!(run.wait().unwrap().success());
 }
 
@@ -134,6 +138,49 @@ fn compares_side_by_side_and_does_a_part() {
     assert_eq!((v.w, v.h, frames(&d.at("both.mov")).len()), (2 * W, H, 10));
 }
 
+/// the largest difference between two frames at the same place, as the mean over the picture
+fn apart(a: &[Vec<u8>], b: &[Vec<u8>]) -> f64 {
+    assert_eq!(a.len(), b.len());
+    let one = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(a, b)| a.abs_diff(*b) as f64).sum::<f64>() / a.len() as f64;
+    a.iter().zip(b).map(|(a, b)| one(a, b)).fold(0., f64::max)
+}
+
+#[test]
+fn a_strobe_outside_the_chosen_part_stays_and_does_no_harm() {
+    let d = Folder::new("strobe");
+    // bands all the way through; before frame 24 and from frame 48 on, a strobe that belongs there
+    let one = 3 * W * H;
+    let mut picture = banded().repeat(3);
+    for (i, f) in picture.chunks_exact_mut(one).enumerate() {
+        if !(24..48).contains(&i) && i % 4 < 2 {
+            f.iter_mut().for_each(|p| *p /= 4);
+        }
+    }
+    shoot(&d.at("clip.mp4"), &picture, &["-crf", "12"]);
+    let said = fine(run(&[&d.at("clip.mp4"), &"--only", &"[0.96-1.92]", &"--quality", &"12"]));
+    assert!(said.contains("24 of 72 frames corrected"), "{said}");
+    let (was, is) = (frames(&d.at("clip.mp4")), frames(&d.at("clip-deflickered.mp4")));
+    let kept = apart(&was[..24], &is[..24]).max(apart(&was[48..], &is[48..]));
+    assert!(kept < 2., "the strobe changed by {kept:.2}");
+    let (a, b) = (unsteady(&was[24..48], W), unsteady(&is[24..48], W));
+    assert!(b < a / 5., "{a:.1} before, {b:.2} after");
+    // the same as when the strobe is not there at all
+    fine(run(&[&d.at("clip.mp4"), &"-o", &d.at("alone.mp4"), &"--start", &"0.96", &"--duration", &"0.96", &"--quality", &"12"]));
+    let same = apart(&is[24..48], &frames(&d.at("alone.mp4")));
+    println!("strobe changed by {kept:.2}; {a:.1} before, {b:.2} after; {same:.2} from the part alone");
+    assert!(same < 2., "{same:.2} from the part alone");
+}
+
+#[test]
+fn times_are_those_of_the_whole_video() {
+    let d = Folder::new("times");
+    film(&d.at("clip.mp4"), &[]);
+    // frames 5 to 20 are asked for; of these, 10 to 15 and from 16 on are to be corrected
+    let said =
+        fine(run(&[&d.at("clip.mp4"), &"--json", &"--start=0.2", &"--duration=0.6", &"--only=0.64-", &"--only=0.4-0.6", &"--compare"]));
+    assert!(said.contains("\"frames\":15,\"changed\":9"), "{said}");
+}
+
 #[test]
 fn protecting_moving_things_still_removes_the_bands() {
     let d = Folder::new("protect");
@@ -206,6 +253,9 @@ fn says_what_is_wrong_and_leaves_nothing_behind() {
         (vec![d.at("missing.mp4").into_os_string()], "no file called"),
         (vec![d.at("notes.mp4").into_os_string()], "no video could be read"),
         (vec![d.at("clip.mp4").into_os_string(), "--start".into(), "60".into()], "no frames"),
+        (vec![d.at("clip.mp4").into_os_string(), "--only".into(), "1:00-1:10".into()], "none of the times"),
+        (vec![d.at("clip.mp4").into_os_string(), "--only".into(), "0.2-0.3".into()], "at least 4 frames"),
+        (vec![d.at("clip.mp4").into_os_string(), "--start=0.5".into(), "--only=0-0.4".into()], "none of the times"),
         (vec![d.at("clip.mp4").into_os_string(), "-o".into(), d.at("clip.gif").into_os_string()], "should end in"),
         (vec![d.at("clip.mp4").into_os_string(), "--ffmpeg".into(), d.at("nothing").into_os_string()], "does not work as ffmpeg"),
     ] {

@@ -9,7 +9,7 @@ against `SHA256SUMS`. The tests in `cli/tests/samples.rs` measure every result a
 | `pan` | A camera drifting over the clean `cafe` photo, with simulated bands. Made by `make_pan.py` | as above, changed | Apache 2.0 |
 | `grow-light` | 4 seconds of a phone filming under an LED grow light, from [RollingShutterGrowLight.webm](https://commons.wikimedia.org/wiki/File:RollingShutterGrowLight.webm), re-encoded | Justin Ormont | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
-The GIFs in `docs/` are made from these files by `make_gifs.py` and have the same licences: `grow-light.gif` is CC BY-SA 4.0, the others Apache 2.0. `web.jpg` shows `pan`, `hallway` and a small `grow-light`: CC BY-SA 4.0.
+The GIFs in `docs/` are made from these files by `make_gifs.py` and have the same licences: `grow-light.gif` is CC BY-SA 4.0, the others Apache 2.0. `web.jpg` and `web-parts.jpg` show `pan`, `hallway` and a small `grow-light`: CC BY-SA 4.0.
 
 ## Adding one
 
