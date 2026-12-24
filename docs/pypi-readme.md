@@ -5,8 +5,13 @@ Removes LED flicker and rolling bands from video. Free, and everything stays on 
 ![A hallway with black bands rolling over it, and the same hallway without them](https://raw.githubusercontent.com/magna-nz/Deflickerfy/main/docs/hallway.gif)
 
 ```sh
+pip install deflickerfy
+```
+
+```sh
 deflickerfy clip.mp4                                         # writes clip-deflickered.mp4 next to it
 deflickerfy clip.mp4 --compare --start 1:30 --duration 5     # try 5 seconds, original and result side by side
+deflickerfy web                                              # the same in your browser, on your own computer
 ```
 
 ```python
