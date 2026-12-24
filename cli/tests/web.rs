@@ -68,6 +68,7 @@ impl Site {
         assert!(done.unwrap().success());
         std::fs::read(to).unwrap()
     }
+    /// waits long: a machine without a graphics card needs minutes, more so with two tests at once
     fn until(&self, id: &str, word: &str) -> String {
         let start = Instant::now();
         loop {
@@ -75,7 +76,7 @@ impl Site {
             if s.contains(&format!("\"state\":\"{word}\"")) {
                 return s;
             }
-            assert!(!s.contains("\"failed\"") && start.elapsed() < Duration::from_secs(240), "{s}");
+            assert!(!s.contains("\"failed\"") && start.elapsed() < Duration::from_secs(900), "{s}");
             std::thread::sleep(Duration::from_millis(50));
         }
     }
