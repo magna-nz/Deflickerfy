@@ -23,7 +23,7 @@
 </header>
 <div class="layout">
 <nav class="sidebar" aria-label="Sections">
-<div class="nav-group"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#mac-app">The Mac app</a></li><li><a href="#install">Install the command</a></li><li><a href="#use">Use it</a></li><li><a href="#web">In the browser</a></li><li><a href="#options">Options</a></li><li><a href="#python">Python</a></li><li><a href="#video-kinds">Kinds of video</a></li><li><a href="#limits">What it cannot do</a></li><li><a href="#results">How good, how fast</a></li><li><a href="#samples">Sample videos</a></li><li><a href="#faq">Questions</a></li></ul></div>
+<div class="nav-group"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#install">Install</a></li><li><a href="#mac-app">The Mac app</a></li><li><a href="#use">Use it</a></li><li><a href="#web">In the browser</a></li><li><a href="#options">Options</a></li><li><a href="#python">Python</a></li><li><a href="#video-kinds">Kinds of video</a></li><li><a href="#limits">What it cannot do</a></li><li><a href="#results">How good, how fast</a></li><li><a href="#samples">Sample videos</a></li><li><a href="#faq">Questions</a></li></ul></div>
 <div class="nav-group"><ul><li><a href="how-it-works.html">How it works &rarr;</a></li></ul></div>
 </nav>
 <div class="main" id="main">
@@ -43,54 +43,59 @@
 </div>
 </div>
 </section>
-<section class="section" id="mac-app">
+<section class="section" id="install">
 <div class="row row-wide">
 <div class="prose" style="max-width:86ch">
 <div class="eyebrow">Get started</div>
-<h2>The Mac app <a class="anchor" href="#mac-app" aria-label="Link to this section">#</a></h2>
-<p class="lede">Drop a video in, look at before and after, save the result.</p>
-<p>Download <a href="https://github.com/magna-nz/Deflickerfy/releases/latest/download/Deflickerfy.dmg">Deflickerfy.dmg</a>, open it and drag Deflickerfy to Applications. It needs macOS 13 or newer and nothing else.</p><h3>Opening it the first time</h3><p>The app is free and has no certificate from Apple, so macOS blocks it once. Open it, close the warning, then go to <strong>System Settings &rarr; Privacy &amp; Security</strong>, scroll down and choose <strong>Open Anyway</strong>.</p><h3>Using it</h3><ol><li>Drop a video on the window.</li><li>The first three seconds are corrected and play in a loop. Drag the line to compare. <em>Preview from</em> tries another part.</li><li>Choose <strong>Save</strong>. Nothing happens to the original.</li></ol><p>The app reads what macOS reads: .mov and .mp4. For other files use the command below.</p>
+<h2>Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
+<p class="lede">Three ways. Pick one: they all give the same result.</p>
+<h3>1. Mac app</h3><ol><li>Download <a href="https://github.com/magna-nz/Deflickerfy/releases/latest/download/Deflickerfy.dmg">Deflickerfy.dmg</a>, open it, and drag Deflickerfy to Applications.</li><li>Open it. The app is free and has no certificate from Apple, so macOS blocks it once. Close the warning, go to <strong>System Settings &rarr; Privacy &amp; Security</strong>, scroll down and choose <strong>Open Anyway</strong>.</li><li>Drop a video on the window.</li></ol><p>It needs macOS 13 or newer and nothing else.</p>
 </div>
 </div>
-</section>
-<section class="section" id="install">
 <div class="row">
 <div class="prose">
-<div class="eyebrow">Get started</div>
-<h2>Install the command <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
-<p class="lede">A single program for macOS, Windows and Linux, or a Python package.</p>
-<h3>1. Get ffmpeg</h3><p>Deflickerfy uses ffmpeg to read and write video files. If <code>ffmpeg -version</code> says something, you have it. The Python package brings its own.</p>
+<h3>2. Command line</h3><p>For macOS, Windows and Linux. It uses ffmpeg to read and write video files; if <code>ffmpeg -version</code> says something, you have it.</p>
 </div>
-<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">ffmpeg</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">brew install ffmpeg          # macOS
+<div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">get ffmpeg</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">brew install ffmpeg          # macOS
 winget install ffmpeg        # Windows
 sudo apt install ffmpeg      # Debian, Ubuntu</code></pre></div></div>
 </div>
 <div class="row">
 <div class="prose">
-<h3>2. Get Deflickerfy</h3><p>Download the file for your computer from the <a href="https://github.com/magna-nz/Deflickerfy/releases/latest">latest release</a>, unpack it, and put <code>deflickerfy</code> anywhere on your PATH.</p><p>The program is not signed with an Apple certificate, so macOS refuses to open it after a download in the browser. The <code>xattr</code> line tells macOS that you trust it. Downloads made with <code>curl</code> do not need it.</p>
+<p>Then download Deflickerfy and give it a video. The example is for a Mac with Apple silicon. For Windows, Linux and Intel Macs, get the file from the <a href="https://github.com/magna-nz/Deflickerfy/releases/latest">latest release</a> and unpack it. Put <code>deflickerfy</code> anywhere on your PATH to leave out the <code>./</code>.</p><p>If you download it in a browser, macOS refuses to open it, because it is not signed with an Apple certificate. The <code>xattr</code> line tells macOS that you trust it. Downloads made with <code>curl</code> do not need it.</p>
 </div>
 <div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">macOS, Apple silicon</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">curl -L https://github.com/magna-nz/Deflickerfy/releases/latest/download/deflickerfy-macos-arm64.tar.gz | tar xz
-./deflickerfy --version
+./deflickerfy clip.mp4      # writes clip-deflickered.mp4
 
 # only after downloading in a browser
 xattr -d com.apple.quarantine deflickerfy</code></pre></div></div>
 </div>
 <div class="row">
 <div class="prose">
-<h3>Or with pip</h3><p>For Python 3.9 and newer. It brings its own ffmpeg, and gives you the same command and a Python module.</p>
+<h3>3. pip</h3><p>For Python 3.9 and newer. It brings its own ffmpeg, and gives you the same command and a <a href="#python">Python module</a>.</p>
 </div>
 <div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">pip</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">pip install deflickerfy
 deflickerfy clip.mp4</code></pre></div></div>
 </div>
 <div class="row">
 <div class="prose">
-<h3>Or build it</h3><p>Needs a recent <a href="https://rustup.rs">Rust</a>.</p>
+<h3>Or build it from source</h3><p>Needs a recent <a href="https://rustup.rs">Rust</a>.</p>
 </div>
 <div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">cargo</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">cargo install --git https://github.com/magna-nz/Deflickerfy deflickerfy</code></pre></div></div>
 </div>
 <div class="row row-wide">
 <div class="prose" style="max-width:86ch">
 <h3>What it needs</h3><div class="table-wrap"><table><thead><tr><th></th><th>Needed</th></tr></thead><tbody><tr><td>macOS</td><td>11 or newer, Apple silicon or Intel</td></tr><tr><td>Windows</td><td>10 or newer, with a graphics driver that has DirectX 12 or Vulkan</td></tr><tr><td>Linux</td><td>a graphics driver that has Vulkan</td></tr><tr><td>Memory</td><td>about 2 GB free for 720p, 3.5 GB for 4K</td></tr></tbody></table></div><p>It was developed on a Mac with an M4 Pro. On Windows and Linux the tests run with software graphics only, so reports from real graphics cards are welcome.</p>
+</div>
+</div>
+</section>
+<section class="section" id="mac-app">
+<div class="row row-wide">
+<div class="prose" style="max-width:86ch">
+<div class="eyebrow">Get started</div>
+<h2>The Mac app <a class="anchor" href="#mac-app" aria-label="Link to this section">#</a></h2>
+<p class="lede">Drop a video in, look at before and after, save the result.</p>
+<h3>Using it</h3><ol><li>Drop a video on the window.</li><li>The first three seconds are corrected and play in a loop. Drag the line to compare. <em>Preview from</em> tries another part.</li><li>Choose <strong>Save</strong>. Nothing happens to the original.</li></ol><p>The app reads what macOS reads: .mov and .mp4. For other files use the command below.</p>
 </div>
 </div>
 </section>

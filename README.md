@@ -19,10 +19,8 @@
   <img src="docs/hallway.gif" alt="A hallway with black bands rolling over it, and the same hallway without them" width="820" />
   <br /><br />
   <img src="docs/pan.gif" alt="A camera drifting through a cafe with soft bands, and the same cafe without them" width="820" />
-  <br /><br />
-  <img src="docs/web.jpg" alt="The Deflickerfy page in a browser: a cafe with dark bands left of a divider and even light on the right, next to a Download button" width="820" />
   <br />
-  <sub>Hallway: real flicker. Cafe: simulated on a real photo. Last picture: <code>deflickerfy web</code>. <a href="samples/README.md">Credits</a>.</sub>
+  <sub>Hallway: real flicker. Cafe: simulated on a real photo. <a href="samples/README.md">Credits</a>.</sub>
 </div>
 
 ## Install
@@ -76,7 +74,7 @@ deflickerfy clip.mov --codec prores                          # for editing
 deflickerfy web
 ```
 
-Opens a page that runs on your own computer: drop videos on it, compare, download. Nothing is uploaded.
+Opens a page that runs on your own computer: drop videos on it, compare, download. Nothing is uploaded. [What it looks like](https://magna-nz.github.io/Deflickerfy/#web).
 
 ### From Python
 
