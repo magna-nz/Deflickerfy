@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- On PyPI: `pip install deflickerfy`.
+- The README and the docs show the three ways to install.
+- The program and its results are the same as in 0.2.0.
+
 ## 0.2.0
 
 - `deflickerfy web`: the same in your browser, on your own computer. Drop videos on the page, watch, compare, download.

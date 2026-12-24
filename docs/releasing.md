@@ -1,7 +1,7 @@
 # Making a release
 
-1. Set the version in `Cargo.toml` (the Python package takes it from there), run `cargo check`, add a part to `CHANGELOG.md`, merge.
-2. Publish a GitHub Release with the tag `v` and the version, for example `v0.2.0`. `release.yml` builds the programs and the wheels and attaches them.
+1. Set the version in `Cargo.toml` (the Python package takes it from there) and for the engine in `cli/Cargo.toml`, run `cargo check`, add a part to `CHANGELOG.md`, merge.
+2. Publish a GitHub Release with the tag `v` and the version, for example `v1.0.1`. `release.yml` builds the programs and the wheels and attaches them.
 
 ## PyPI, once
 
