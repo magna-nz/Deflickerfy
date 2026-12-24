@@ -54,6 +54,18 @@ def test_file(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["in.mp4", "out.mp4"]
 
 
+def test_only_some_parts(tmp_path):
+    ffmpeg = deflickerfy._ffmpeg() or "ffmpeg"
+    bad, _ = banded()
+    n, h, w, _ = bad.shape
+    source = tmp_path / "in.mp4"
+    subprocess.run([ffmpeg, "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "25", "-i", "-", "-pix_fmt", "yuv420p", source], input=bad.tobytes(), check=True)
+    r = deflickerfy.clean(source, only=[(0.48, None)])
+    assert (r.frames, r.changed) == (n, n - 12)
+    with pytest.raises(RuntimeError, match="none of the times"):
+        deflickerfy.clean(source, tmp_path / "never.mp4", only=[(60, 70)])
+
+
 def test_command():
     r = subprocess.run([sys.executable, "-m", "deflickerfy", "--version"], capture_output=True, text=True, check=True)
     assert r.stdout.strip() == f"deflickerfy {deflickerfy.__version__}"

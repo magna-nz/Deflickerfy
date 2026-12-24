@@ -63,6 +63,7 @@ To build it from source, see the [docs](https://magna-nz.github.io/Deflickerfy/#
 deflickerfy clip.mp4                                         # writes clip-deflickered.mp4 next to it
 deflickerfy *.mov                                            # as many as you like
 deflickerfy clip.mp4 --compare --start 1:30 --duration 5     # try 5 seconds, original and result side by side
+deflickerfy clip.mp4 --only 0:05-0:12,1:30-1:45              # only these parts, when other flicker belongs there
 deflickerfy clip.mov --codec prores                          # for editing
 ```
 

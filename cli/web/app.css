@@ -50,6 +50,7 @@ body:not(.empty) #welcome,body.empty #desk{display:none}
 #list img{width:100%;height:100%;object-fit:cover;display:block}
 #list em{position:absolute;left:0;bottom:0;height:6px;background:var(--teal);border-radius:0 6px 6px 12px;pointer-events:none}
 #list .shut{position:absolute;top:4px;right:4px;width:26px;height:26px;padding:5px;border-radius:50%;background:#0d1f25d9;opacity:0}
+#list .shut svg{display:block;width:16px;height:16px}
 #list div:hover .shut,#list .shut:focus-visible{opacity:1}
 #list .more{width:74px;height:74px;border-radius:12px;border:2px dashed var(--line);color:var(--mute);font-size:30px;line-height:1}
 #list .more:hover{border-color:var(--teal);color:#fff}
@@ -69,6 +70,16 @@ body:not(.empty) #welcome,body.empty #desk{display:none}
 #keys svg{width:24px;height:24px}
 #run{background:var(--paper)!important;color:var(--ink)}
 #time{font-variant-numeric:tabular-nums;font-size:15px;color:var(--mute);white-space:nowrap}
+#line{flex:1;position:relative;display:flex}
+/* the parts to correct, above the timeline; 11px is half of the timeline's knob */
+#marks{position:absolute;left:11px;right:11px;top:-13px;height:16px}
+#marks:empty{display:none}
+#keys:has(#marks>*){padding-top:26px}
+#marks>div{position:absolute;inset:0 auto;min-width:3px;border-radius:5px;background:#4fb8a680}
+#marks i{position:absolute;top:-3px;bottom:-3px;width:8px;margin-left:-4px;border-radius:4px;background:var(--coral);cursor:ew-resize;touch-action:none}
+#marks i::before{content:"";position:absolute;inset:-9px -10px}
+#marks i:first-child{left:0}#marks i:last-child{left:100%}
+#marks i:first-child::before{right:0}#marks i:last-child::before{left:0}
 #keys.off{opacity:.35;pointer-events:none}
 input[type=range]{appearance:none;flex:1;width:100%;height:28px;margin:0;background:none;cursor:pointer;--f:0%}
 input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--teal) var(--f),var(--track,#2a4a55) var(--f))}
@@ -86,9 +97,18 @@ fieldset{display:flex;background:var(--soft);border-radius:14px;padding:4px;marg
 legend{position:absolute;top:-28px;left:0;font-weight:600;font-size:15px;padding:0}
 fieldset label{flex:1 1 auto;cursor:pointer}
 fieldset input{position:absolute;opacity:0}
-fieldset span{display:grid;place-items:center;min-height:44px;padding:0 10px;border-radius:11px;font-size:15px;text-align:center;line-height:1.2}
+fieldset span{display:grid;place-items:center;min-height:44px;padding:0 6px;border-radius:11px;font-size:15px;text-align:center;line-height:1.2}
 fieldset input:checked+span{background:#fff;font-weight:600;box-shadow:0 1px 4px #10232a33}
 fieldset input:focus-visible+span{outline:3px solid var(--dteal)}
+#parts{margin-top:-8px}
+#parts p{font-size:14px;line-height:1.4;color:#546a70}
+#rows div{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px}
+#rows input{width:0;flex:1;min-height:44px;padding:0 10px;border:2px solid #cbbfa4;border-radius:11px;background:#fff;text-align:center;font-variant-numeric:tabular-nums}
+#rows input:focus-visible{outline-color:var(--dteal);outline-offset:0}
+#rows button{width:44px;height:44px;flex:none;padding:12px;border-radius:11px;color:#546a70}
+#rows button:hover{background:var(--soft);color:var(--ink)}
+#rows svg{display:block;width:20px;height:20px}
+#parts .calm{width:100%;margin-top:10px;font-size:15px}
 .slide{font-weight:600;font-size:15px;--track:#d9cdb1}
 .slide output{float:right;font-weight:400;color:#546a70}
 .slide input{display:block;margin-top:4px}

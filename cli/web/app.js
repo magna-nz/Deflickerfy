@@ -93,7 +93,7 @@ const show = v => {
 };
 film.addEventListener('error', () => { if (shown.startsWith('original')) { $('note').textContent = 'Your browser cannot play this kind of video, but Deflickerfy can still correct it.'; $('keys').classList.add('off'); } });
 for (const e of ['loadeddata', 'seeked', 'timeupdate']) film.addEventListener(e, () => { draw(); keys(); });
-for (const e of ['play', 'pause', 'volumechange', 'durationchange']) film.addEventListener(e, () => keys());
+for (const e of ['play', 'pause', 'volumechange', 'durationchange']) film.addEventListener(e, () => { keys(); if (e === 'durationchange') marks(); });
 const turn = () => { if (!film.paused) { draw(); keys(); } requestAnimationFrame(turn); }; turn();
 
 const fill = r => r.style.setProperty('--f', 100 * (r.value - r.min) / (r.max - r.min) + '%');
@@ -115,8 +115,83 @@ $('big').onclick = () => document.fullscreenElement ? document.exitFullscreen() 
 addEventListener('keydown', e => {
   if (!on || /INPUT|BUTTON|A/.test(e.target.tagName) && e.key === ' ' || e.metaKey || e.ctrlKey) return;
   if (e.key === ' ') { toggle(); e.preventDefault(); }
-  if (e.target.type !== 'range' && e.target.type !== 'radio' && /^Arrow(Left|Right)$/.test(e.key) && film.duration) film.currentTime = Math.min(film.duration, Math.max(0, film.currentTime + (e.key === 'ArrowLeft' ? -1 : 1)));
+  if (e.target.type !== 'range' && e.target.type !== 'radio' && e.target.type !== 'text' && /^Arrow(Left|Right)$/.test(e.key) && film.duration) film.currentTime = Math.min(film.duration, Math.max(0, film.currentTime + (e.key === 'ArrowLeft' ? -1 : 1)));
 });
+
+// ---------- the parts to correct ----------
+const parts = new Map();           // id -> [from, to] in seconds, in order and apart from each other
+const length = v => v.seconds || film.duration || 0, least = v => 4 / v.fps;       // the program needs four frames
+const whole = v => !(shown.startsWith('both') && v.duration);                      // the viewer holds the whole video, not a try
+const exact = s => { const c = Math.round(s * 100); return `${Math.floor(c / 6000)}:${String(Math.floor(c % 6000 / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };
+const seconds = t => /^\s*(\d+:){0,2}\d+([.,]\d*)?\s*$/.test(t) ? t.replace(',', '.').split(':').reduce((a, b) => a * 60 + +b, 0) : NaN;
+const tidy = v => {
+  const o = [];
+  for (const [a, b] of parts.get(v.id).sort((p, q) => p[0] - q[0])) { const l = o.at(-1); if (l && a <= l[1]) l[1] = Math.max(l[1], b); else o.push([a, b]); }
+  parts.set(v.id, o);
+};
+// moves one end as far as its neighbours allow, and shows the picture there
+const pull = (v, i, end, t) => {
+  const p = parts.get(v.id), low = end ? p[i][0] + least(v) : i ? p[i - 1][1] : 0, high = end ? p[i + 1]?.[0] ?? length(v) : p[i][1] - least(v);
+  p[i][end] = Math.min(high, Math.max(low, t)); marks();
+  if (whole(v) && film.duration) { film.pause(); film.currentTime = Math.min(p[i][end], film.duration - .001); }
+};
+let built = '';
+const marks = () => {
+  const v = videos.get(on), idle = $('side').dataset.is === 'idle', open = !!v && idle && part().value === 'some';
+  $('parts').hidden = !open;
+  const p = !v || !whole(v) ? [] : open ? parts.get(v.id) || [] : idle ? [] : v.only.map(([a, b]) => [a, b ?? length(v)]), key = `${on} ${open} ${p.length}`;
+  if (key !== built) {
+    built = key;
+    $('marks').replaceChildren(...p.map((_, i) => {
+      const m = document.createElement('div');
+      if (open) for (const end of [0, 1]) {
+        const h = Object.assign(document.createElement('i'), { tabIndex: 0 });
+        h.setAttribute('role', 'slider'); h.setAttribute('aria-label', `${end ? 'End' : 'Start'} of part ${i + 1}`);
+        h.addEventListener('pointerdown', e => { h.setPointerCapture(e.pointerId); h.focus({ focusVisible: false }); e.preventDefault(); });
+        h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) { const b = $('marks').getBoundingClientRect(); pull(v, i, end, (e.clientX - b.left) / b.width * length(v)); } });
+        h.addEventListener('lostpointercapture', () => { tidy(v); marks(); });             // two parts that touch become one
+        h.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { pull(v, i, end, parts.get(v.id)[i][end] + d * (e.shiftKey ? 1 : 1 / v.fps)); e.preventDefault(); e.stopPropagation(); } });
+        m.append(h);
+      }
+      return m;
+    }));
+    $('rows').replaceChildren(...(open ? p : []).map((_, i) => {
+      const r = document.createElement('div');
+      const field = end => {
+        const f = Object.assign(document.createElement('input'), { type: 'text', inputMode: 'decimal', autocomplete: 'off' }); f.setAttribute('aria-label', `${end ? 'End' : 'Start'} of part ${i + 1}`);
+        f.onchange = () => {
+          const q = parts.get(v.id)[i], t = Math.min(seconds(f.value), length(v)), n = end ? [q[0], t] : [t, q[1]];
+          if (n[1] - n[0] >= least(v) - .001) { parts.get(v.id)[i] = n; tidy(v); }
+          else say(Number.isNaN(t) ? 'Write a time as minutes:seconds, like 0:12.50' : `A part needs to end at least ${least(v).toFixed(2)} seconds after it starts`);
+          f.value = ''; marks();
+        };
+        f.onkeydown = e => { if (e.key === 'Enter') f.blur(); };
+        return f;
+      };
+      const x = Object.assign(document.createElement('button'), { innerHTML: '<svg><use href="#i-shut"/></svg>', onclick: () => { parts.get(v.id).splice(i, 1); marks(); } }); x.setAttribute('aria-label', `Remove part ${i + 1}`);
+      r.append(field(0), 'to', field(1), x); return r;
+    }));
+  }
+  p.forEach(([a, b], i) => {
+    const m = $('marks').children[i], d = length(v) || 1; m.style.left = 100 * a / d + '%'; m.style.width = 100 * (b - a) / d + '%';
+    if (!open) return;
+    [a, b].forEach((t, end) => {
+      const h = m.children[end], f = $('rows').children[i].querySelectorAll('input')[end];
+      for (const [k, w] of [['min', 0], ['max', d], ['now', t]]) h.setAttribute('aria-value' + k, w.toFixed(2)); h.setAttribute('aria-valuetext', exact(t));
+      if (document.activeElement !== f || !f.value) f.value = exact(t);
+    });
+  });
+};
+const add = () => {
+  const v = videos.get(on), p = parts.get(on) || [], d = length(v);
+  let a = whole(v) && shown.startsWith('both') ? film.currentTime : wanted.get(on) || 0;
+  for (const [f, t] of p) if (a >= f - least(v) && a < t) a = t;                  // inside a part: go on after it
+  const b = Math.min(a + Math.max(1, Math.min(5, d / 4)), d, ...p.filter(q => q[0] >= a).map(q => q[0]));
+  if (b - a < least(v)) return say('There is no room for a part here. Move the timeline to where it should start.');
+  parts.set(on, [...p, [a, b]]); tidy(v); marks();
+};
+$('add').onclick = add;
+for (const r of document.querySelectorAll('[name=part]')) r.onchange = () => { if (part().value === 'some' && !parts.get(on)?.length) add(); marks(); };
 
 // ---------- the panel and the list ----------
 const changing = new Set();        // done, but the choices are open again
@@ -152,16 +227,23 @@ const panel = () => {
     $('left').textContent = v.state === 'waiting' ? 'Starts when the video before it is done.' : !v.done ? 'Learning how the light behaves.' : `${number(v.done)}${v.total ? ' of ' + number(v.total) : ''} frames` + (p > .15 && p < 1 ? `, ${long(v.took * (1 - p) / p)} left` : '');
   } else if (v.state === 'done') {
     $('said').textContent = v.changed ? 'Flicker removed' : 'No flicker found';
-    $('told').textContent = v.changed ? `${number(v.changed)} of ${number(v.done)} frames corrected in ${v.took < 90 ? Math.max(1, Math.round(v.took)) + ' s' : clock(v.took) + ' minutes'}. Drag the divider to compare.` : 'The picture was left as it is.';
+    $('told').textContent = v.changed ? `${number(v.changed)} of ${number(v.done)} frames corrected in ${v.took < 90 ? Math.max(1, Math.round(v.took)) + ' s' : clock(v.took) + ' minutes'}${v.only.length ? ', only in the parts you chose' : ''}. Drag the divider to compare.` : 'The picture was left as it is.';
     $('save').href = `/api/videos/${v.id}/result`; $('save').download = v.saved;
     $('save').lastElementChild.textContent = `Download${v.duration ? ' 5 seconds' : ''} (${size(v.size)})`;
     $('again').textContent = v.duration ? 'Do the whole video' : 'Change something';
   }
+  marks();
 };
 const refresh = v => { const was = videos.get(v.id); videos.set(v.id, v); list(); if (v.id === on) { panel(); show(v); } if (v.state === 'failed' && was?.state !== 'failed') say(v.problem); };
-const choose = id => { on = id; body.classList.toggle('empty', !id); if (id) { list(); panel(); show(videos.get(id)); layout(); poll(); } else { shown = ''; film.removeAttribute('src'); film.load(); } };
+const choose = id => {
+  on = id; body.classList.toggle('empty', !id);
+  const v = videos.get(id);
+  if (v?.only.length && !parts.has(id)) parts.set(id, v.only.map(([a, b]) => [a, b ?? length(v)]));   // after a reload
+  if (parts.get(id)?.length) document.querySelector('[value=some]').checked = true; else if (part().value === 'some') document.querySelector('[value=all]').checked = true;
+  if (id) { list(); panel(); show(videos.get(id)); layout(); poll(); } else { shown = ''; film.removeAttribute('src'); film.load(); }
+};
 const drop = async id => { try { await ask(`/${id}/remove`, 1); } catch (e) { if (!e.gone) return say(e.message); } gone(id); };
-const gone = id => { videos.delete(id); remember(); list(); if (id === on) choose([...videos.keys()].pop() || null); };
+const gone = id => { videos.delete(id); parts.delete(id); remember(); list(); if (id === on) choose([...videos.keys()].pop() || null); };
 
 const frame = async v => {
   const r = await fetch(`/api/videos/${v.id}/live`), b = new Uint8Array(await r.arrayBuffer()); if (!r.ok || b.length < 4) return;
@@ -188,6 +270,10 @@ const part = () => document.querySelector('[name=part]:checked'), codec = () => 
 $('start').onclick = async () => {
   const q = new URLSearchParams({ codec: codec(), quality: $('quality').value, protect: $('protect').checked ? 1 : 0 }), v = videos.get(on);
   if (part().value === 'try') { q.set('start', Math.max(0, Math.min(wanted.get(on) || 0, (v.seconds || 1e9) - 5)).toFixed(3)); q.set('duration', 5); }
+  if (part().value === 'some') {
+    if (!parts.get(on)?.length) return say('Add a part first, or choose the whole video');
+    q.set('only', parts.get(on).map(([a, b]) => `${a.toFixed(3)}-${b > length(v) - .02 ? '' : b.toFixed(3)}`).join());
+  }
   try { changing.delete(on); refresh(await ask(`/${on}/clean?${q}`, 1)); poll(); } catch (e) { say(e.message); }
 };
 $('stop').onclick = () => ask(`/${on}/stop`, 1).then(refresh, e => say(e.message));

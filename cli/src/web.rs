@@ -1,5 +1,7 @@
 //! `deflickerfy web`: the tool as a page in the browser.  The page and the work are both on this computer; nobody else can reach it.
-use crate::{args::Web, beside, clean_seen, command::quoted, default_output, find_ffmpeg, probe, Codec, Light, Options, Video, Writer};
+use crate::{
+    args::Web, beside, clean_seen, command::quoted, default_output, find_ffmpeg, probe, times, Codec, Light, Options, Video, Writer,
+};
 use std::{
     collections::HashMap,
     fs::{self, File},
@@ -282,7 +284,7 @@ fn describe(id: &str, i: &Item) -> String {
     let v = &i.video;
     let seconds = if i.state == State::Working { i.began.map_or(0., |b| b.elapsed().as_secs_f64()) } else { i.seconds };
     format!(
-        "{{\"id\":{},\"name\":{},\"bytes\":{},\"width\":{},\"height\":{},\"shape\":{:.5},\"fps\":{:.3},\"seconds\":{},\"hdr\":{},\"sound\":{},\"state\":\"{state}\",\"run\":{},\"done\":{},\"total\":{},\"changed\":{},\"took\":{seconds:.2},\"problem\":{},\"start\":{:.3},\"duration\":{},\"saved\":{},\"size\":{},\"both\":{},\"live\":{},\"stopping\":{}}}",
+        "{{\"id\":{},\"name\":{},\"bytes\":{},\"width\":{},\"height\":{},\"shape\":{:.5},\"fps\":{:.3},\"seconds\":{},\"hdr\":{},\"sound\":{},\"state\":\"{state}\",\"run\":{},\"done\":{},\"total\":{},\"changed\":{},\"took\":{seconds:.2},\"problem\":{},\"start\":{:.3},\"duration\":{},\"only\":[{}],\"saved\":{},\"size\":{},\"both\":{},\"live\":{},\"stopping\":{}}}",
         quoted(id),
         quoted(&i.name),
         i.bytes,
@@ -300,6 +302,7 @@ fn describe(id: &str, i: &Item) -> String {
         quoted(&i.problem),
         i.options.start,
         n(i.options.duration),
+        i.options.only.iter().map(|&(a, b)| format!("[{a:.3},{}]", n(b.is_finite().then_some(b)))).collect::<Vec<_>>().join(","),
         quoted(&saved_name(i)),
         i.result.as_ref().and_then(|p| fs::metadata(p).ok()).map_or(0, |m| m.len()),
         i.both.is_some(),
@@ -540,6 +543,7 @@ fn wishes(q: &HashMap<String, String>) -> Result<Options, String> {
         quality: number("quality")?.map(|v| v as u32),
         start: number("start")?.unwrap_or(0.),
         duration: number("duration")?,
+        only: q.get("only").filter(|v| !v.is_empty()).map_or(Ok(vec![]), |v| times(v))?,
         protect_motion: q.get("protect").is_some_and(|v| v == "1"),
         ..Default::default()
     })

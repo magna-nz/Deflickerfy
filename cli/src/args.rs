@@ -1,5 +1,5 @@
 //! What the command line says.
-use crate::{clock, Options};
+use crate::{clock, times, Options};
 use std::{ffi::OsString, path::PathBuf};
 
 pub const HELP: &str = "\
@@ -15,6 +15,8 @@ Options:
       --compare            original on the left, result on the right
       --start <time>       begin here: seconds, or minutes:seconds
       --duration <time>    do only this much
+      --only <times>       correct only these parts and leave the rest as it is,
+                           for flicker that belongs there: 0:05-0:12,1:30-1:45
       --codec <name>       h264 (default), hevc or prores
       --quality <0-51>     lower is better and larger (default 16)
       --protect-motion     spare things that move by themselves: less smearing,
@@ -74,6 +76,7 @@ pub fn read(words: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
             "-o" | "--output" => a.options.output = Some(value()?.into()),
             "--start" => a.options.start = time(value()?)?,
             "--duration" => a.options.duration = Some(time(value()?)?),
+            "--only" => a.options.only.extend(times(&value()?.to_string_lossy())?),
             "--codec" => a.options.codec = value()?.to_string_lossy().parse()?,
             "--quality" => {
                 let v = value()?;
@@ -145,6 +148,13 @@ mod tests {
     }
 
     #[test]
+    fn only_some_parts() {
+        assert_eq!(go("a.mp4 --only 0:05-0:12,90-").unwrap().options.only, [(5., 12.), (90., f64::INFINITY)]);
+        assert_eq!(go("a.mp4 --only 5-12 --only=[90-105]").unwrap().options.only, [(5., 12.), (90., 105.)]);
+        assert!(go("a.mp4").unwrap().options.only.is_empty());
+    }
+
+    #[test]
     fn several_videos() {
         assert_eq!(go("a.mp4 b.mp4").unwrap().inputs.len(), 2);
         assert!(go("a.mp4 b.mp4 -o c.mp4").is_err());
@@ -161,14 +171,24 @@ mod tests {
         assert_eq!((a.inputs, a.web), (vec![PathBuf::from("a.mp4")], Some(Web { port: Some(5000), quiet: true })));
         assert!(go("web").unwrap().inputs.is_empty());
         assert_eq!(go("./web").unwrap().web, None);
-        for s in ["web --port x", "web --compare", "web --json", "a.mp4 --port 5000"] {
+        for s in ["web --port x", "web --compare", "web --only 1-2", "web --json", "a.mp4 --port 5000"] {
             assert!(go(s).is_err(), "{s:?}");
         }
     }
 
     #[test]
     fn mistakes() {
-        for s in ["", "a.mp4 --fast", "a.mp4 --start", "a.mp4 --start soon", "a.mp4 --codec av1", "a.mp4 --quality good"] {
+        for s in [
+            "",
+            "a.mp4 --fast",
+            "a.mp4 --start",
+            "a.mp4 --start soon",
+            "a.mp4 --codec av1",
+            "a.mp4 --only",
+            "a.mp4 --only 12",
+            "a.mp4 --only 12-5",
+            "a.mp4 --quality good",
+        ] {
             assert!(go(s).is_err(), "{s:?}");
         }
         assert!(go("--help").unwrap().help && go("-V").unwrap().version);

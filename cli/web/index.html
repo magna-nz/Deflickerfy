@@ -89,7 +89,7 @@
     </div>
     <div id="keys">
       <button id="run" aria-label="Play"><svg><use href="#i-play"/></svg></button>
-      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">
+      <div id="line"><div id="marks"></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"></div>
       <output id="time">0:00</output>
       <button id="sound" aria-label="Sound"><svg><use href="#i-quiet"/></svg></button>
       <button id="big" aria-label="Full screen"><svg><use href="#i-full"/></svg></button>
@@ -102,8 +102,14 @@
     <div id="wish">
       <fieldset><legend>How much</legend>
         <label><input type="radio" name="part" value="all" checked><span>Whole video</span></label>
-        <label><input type="radio" name="part" value="try"><span>5 seconds from here</span></label>
+        <label><input type="radio" name="part" value="some"><span>Some parts</span></label>
+        <label><input type="radio" name="part" value="try"><span>Try 5 seconds</span></label>
       </fieldset>
+      <div id="parts" hidden>
+        <p>For flicker that belongs in the video. Outside these parts it stays.</p>
+        <div id="rows"></div>
+        <button class="calm" id="add">Add a part from here</button>
+      </div>
       <fieldset><legend>Save as</legend>
         <label><input type="radio" name="codec" value="h264" checked><span>H.264</span></label>
         <label><input type="radio" name="codec" value="hevc"><span>HEVC</span></label>
