@@ -25,8 +25,6 @@
 
 ## Install
 
-Pick one. They all give the same result.
-
 ### 1. Mac app
 
 1. Download [Deflickerfy.dmg](https://github.com/magna-nz/Deflickerfy/releases/latest/download/Deflickerfy.dmg), open it, and drag Deflickerfy to Applications.
