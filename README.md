@@ -16,7 +16,7 @@
 <br />
 
 <div align="center">
-  <img src="docs/web.jpg" alt="The Deflickerfy page in a browser: a cafe with dark bands left of a divider and even light on the right, next to a Download button" width="820" />
+  <img src="docs/web.jpg" alt="The Deflickerfy page in a browser: a cafe with dark bands left of a divider and even light on the right, with two chosen parts marked above the timeline" width="820" />
   <br /><br />
   <img src="docs/hallway.gif" alt="A hallway with black bands rolling over it, and the same hallway without them" width="820" />
   <br /><br />
