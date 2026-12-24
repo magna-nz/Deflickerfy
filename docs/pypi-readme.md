@@ -11,6 +11,7 @@ pip install deflickerfy
 ```sh
 deflickerfy clip.mp4                                         # writes clip-deflickered.mp4 next to it
 deflickerfy clip.mp4 --compare --start 1:30 --duration 5     # try 5 seconds, original and result side by side
+deflickerfy party.mp4 --only 0:05-0:12,1:30-1:45             # only these parts: a strobe elsewhere stays
 deflickerfy web                                              # the same in your browser, on your own computer
 ```
 

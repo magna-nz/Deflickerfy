@@ -119,9 +119,12 @@ deflickerfy clip.mp4 -o fixed.mp4</code></pre></div></div>
 </div>
 <div class="row">
 <div class="prose">
-<h3 id="only">Keep flicker that belongs there</h3><p>A strobe, lightning, a neon sign: <code>--only</code> corrects just the parts you name and leaves the rest as it is. Write each part as from-to, with commas between them; <code>1:30-</code> goes on to the end. Square brackets around the list are fine too.</p><p>Every part is studied by itself, so a strobe right next to it does no harm. A part needs at least 4 frames. The times are those of the whole video, also together with <code>--start</code>. <code>deflickerfy web</code> can do it too; the Mac app always corrects the whole video.</p>
+<h3 id="only">Keep flicker that belongs there</h3><p>A strobe, lightning, a neon sign: <code>--only</code> corrects just the parts you name and leaves the rest as it is. Write each part as from-to, with commas between them; <code>1:30-</code> goes on to the end. It can be written as a list too, in square brackets and quotes.</p><p>Every part is studied by itself, so a strobe right next to it does no harm. A part needs at least 4 frames. The times are those of the whole video, also together with <code>--start</code>. <code>deflickerfy web</code> can do it too; the Mac app always corrects the whole video.</p>
 </div>
 <div class="rail"><div class="codeblock"><div class="cb-head"><span class="cb-title">shell</span><span class="cb-lang">bash</span></div><pre><code class="language-bash">deflickerfy party.mp4 --only 0:05-0:12,1:30-1:45
+
+# the same, written as a list
+deflickerfy party.mp4 --only "[0:05-0:12, 1:30-1:45]"
 
 # everything but a strobe from 0:20 to 0:31
 deflickerfy party.mp4 --only 0-0:20,0:31-</code></pre></div></div>
