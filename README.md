@@ -27,23 +27,37 @@
 
 ## Install
 
-### Mac app
+Pick one. They all give the same result.
 
-Download [Deflickerfy.dmg](https://github.com/magna-nz/Deflickerfy/releases/latest/download/Deflickerfy.dmg), drag it to Applications, and drop a video on it. The first time, macOS blocks it because it has no certificate from Apple: allow it in **System Settings → Privacy & Security → Open Anyway**.
+### 1. Mac app
 
-### Command
+1. Download [Deflickerfy.dmg](https://github.com/magna-nz/Deflickerfy/releases/latest/download/Deflickerfy.dmg), open it, and drag Deflickerfy to Applications.
+2. Open it. The first time, macOS blocks it because it has no certificate from Apple: allow it in **System Settings → Privacy & Security → Open Anyway**.
+3. Drop a video on the window.
 
-You need [ffmpeg](https://ffmpeg.org) (macOS: `brew install ffmpeg`, Windows: `winget install ffmpeg`, Linux: your package manager).
+### 2. Command line
 
-macOS (Apple silicon):
+For macOS, Windows and Linux. It needs [ffmpeg](https://ffmpeg.org): `brew install ffmpeg`, `winget install ffmpeg` or `sudo apt install ffmpeg`.
+
+On a Mac with Apple silicon, download it and give it a video:
 
 ```sh
 curl -L https://github.com/magna-nz/Deflickerfy/releases/latest/download/deflickerfy-macos-arm64.tar.gz | tar xz
+./deflickerfy clip.mp4      # writes clip-deflickered.mp4 next to it
 ```
 
-Windows and Linux: get the file for your computer from the [latest release](https://github.com/magna-nz/Deflickerfy/releases/latest).
+For Windows, Linux and Intel Macs, get the file from the [latest release](https://github.com/magna-nz/Deflickerfy/releases/latest) and unpack it.
 
-With pip, or from source: see [Install](https://magna-nz.github.io/Deflickerfy/#install).
+### 3. pip
+
+For Python 3.9 and newer. It brings its own ffmpeg, and gives you the same command and a Python module:
+
+```sh
+pip install deflickerfy
+deflickerfy clip.mp4
+```
+
+To build it from source, see the [docs](https://magna-nz.github.io/Deflickerfy/#install).
 
 ## Use
 
@@ -54,7 +68,7 @@ deflickerfy clip.mp4 --compare --start 1:30 --duration 5     # try 5 seconds, or
 deflickerfy clip.mov --codec prores                          # for editing
 ```
 
-(`./deflickerfy` if you have not put it on your PATH.) All options: `deflickerfy --help`, or the [docs](https://magna-nz.github.io/Deflickerfy/#options).
+(`./deflickerfy` if you downloaded the command and have not put it on your PATH.) All options: `deflickerfy --help`, or the [docs](https://magna-nz.github.io/Deflickerfy/#options).
 
 ### In the browser
 
